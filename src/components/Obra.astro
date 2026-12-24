@@ -3,6 +3,8 @@ import Builder from './Builder.astro'
 import WhatsAppIcon from './WhatsAppIcon.astro'
 import { whatsappUrl } from '../data/contact'
 import { services } from '../data/services'
+
+const touchScreen = '(pointer: coarse)'
 ---
 
 <section class="obra" id="inicio" data-obra aria-label="Apresentação e serviços">
@@ -13,6 +15,12 @@ import { services } from '../data/services'
   </div>
   <div class="track">
     <div class="hero" data-chapter>
+      <div class="poster" data-poster aria-hidden="true">
+        <picture>
+          <source media={touchScreen} srcset="/casa.webp" />
+          <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" fetchpriority="high" />
+        </picture>
+      </div>
       <div class="wrap hero-text" data-text>
         <h1>Obras e reformas feitas com capricho</h1>
         <div class="hero-row">
@@ -72,7 +80,8 @@ import { services } from '../data/services'
 
     .kit,
     .finale,
-    .tip {
+    .tip,
+    [data-needs-script] {
       display: none;
     }
   </style>
@@ -177,8 +186,40 @@ import { services } from '../data/services'
 
   .hero {
     display: flex;
-    align-items: flex-end;
+    overflow-x: clip;
+    flex-direction: column;
+    justify-content: flex-end;
     min-height: var(--view);
+  }
+
+  .poster {
+    display: none;
+    flex: 1;
+    position: relative;
+    min-height: 30svh;
+    margin: 12px 12px 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease 0.55s;
+  }
+
+  .poster img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scale(1.4);
+  }
+
+  .obra[data-ready] .poster,
+  .obra[data-still] .poster {
+    opacity: 0;
+  }
+
+  @media (pointer: coarse) and (min-height: 561px), (pointer: coarse) and (max-width: 599px) {
+    .poster {
+      display: block;
+    }
   }
 
   .hero-text {
@@ -332,7 +373,7 @@ import { services } from '../data/services'
 
   @media (max-height: 560px) and (min-width: 600px) {
     .hero {
-      align-items: center;
+      justify-content: center;
     }
 
     .hero-text {

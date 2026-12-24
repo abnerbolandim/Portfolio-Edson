@@ -9,6 +9,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   Plane,
   PointLight,
@@ -18,6 +19,7 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
+  type MeshStandardMaterialParameters,
   type Object3D,
   type Raycaster,
   type Texture,
@@ -58,10 +60,10 @@ const toPieces = (boxes: Box[]): Piece[] =>
     delay,
   }))
 
-const paint = (color: string, roughness = 0.85, metalness = 0) =>
-  new MeshStandardMaterial({ color, roughness, metalness })
-
 export function createHouse(detailed: boolean) {
+  const surface = ({ roughness, metalness = 0, ...look }: MeshStandardMaterialParameters) =>
+    detailed ? new MeshStandardMaterial({ ...look, roughness, metalness }) : new MeshLambertMaterial(look)
+  const paint = (color: string, roughness = 0.85, metalness = 0) => surface({ color, roughness, metalness })
   const group = new Group()
   const random = createRandom(42)
   const box = new BoxGeometry(1, 1, 1)
@@ -93,7 +95,7 @@ export function createHouse(detailed: boolean) {
   const block: [number, number, number] = [0.42, 0.2, THICK]
   const blockGeometry = detailed ? hollowBlock(...block) : new BoxGeometry(0.408, 0.188, THICK)
   const blockTones = ['#a5644a', '#9d5c43', '#ad6e54', '#96553d', '#a76850']
-  const clay = new MeshStandardMaterial({ roughness: 0.9 })
+  const clay = surface({ roughness: 0.9 })
   const sideFrom = BACK + THICK
   const sideTo = FRONT - THICK
   const blocks = [
@@ -257,7 +259,7 @@ export function createHouse(detailed: boolean) {
       }
     }
   }
-  const roofMaterial = new MeshStandardMaterial({ roughness: 0.82, side: DoubleSide })
+  const roofMaterial = surface({ roughness: 0.82, side: DoubleSide })
   const roofLayer = new Layer(clayTile(tileWidth, step + 0.05), roofMaterial, roof, {
     tones: ['#97533e', '#9f5b45', '#8d4b37', '#a5654f', '#874a39', '#995740'],
     span: 0.14,
@@ -282,7 +284,7 @@ export function createHouse(detailed: boolean) {
   )
 
   const plasterLine = new Plane(new Vector3(0, -1, 0), 0)
-  const plaster = new MeshStandardMaterial({
+  const plaster = surface({
     color: '#e9e8e4',
     roughness: 0.95,
     clippingPlanes: [plasterLine],
@@ -370,7 +372,7 @@ export function createHouse(detailed: boolean) {
   let doorTurn = 0
   let doorGoal = 0
   let doorMoved = false
-  const glass = new MeshStandardMaterial({
+  const glass = surface({
     color: '#a9c2d4',
     roughness: 0.05,
     metalness: 0.2,
@@ -389,7 +391,7 @@ export function createHouse(detailed: boolean) {
   )
   panes.mesh.castShadow = false
 
-  const floorMaterial = new MeshStandardMaterial({ map: floorTexture('claro'), roughness: 0.32, metalness: 0.05 })
+  const floorMaterial = surface({ map: floorTexture('claro'), roughness: 0.32, metalness: 0.05 })
   const floor: Piece[] = []
   for (let column = 0; column < 13; column++) {
     for (let row = 0; row < 8; row++) {
@@ -440,7 +442,7 @@ export function createHouse(detailed: boolean) {
       })
     }
   }
-  const azulejo = new MeshStandardMaterial({
+  const azulejo = surface({
     map: azulejoTexture('curvas', 'azul'),
     roughness: 0.22,
     metalness: 0.02,
@@ -474,9 +476,9 @@ export function createHouse(detailed: boolean) {
     add(new Layer(geometry, material, [{ position: at, delay: 0 }], { span: 1 }), (build) =>
       range(build.finish, start, start + 0.22),
     )
-  const granite = new MeshStandardMaterial({ map: stoneTexture('cinza'), roughness: 0.2, metalness: 0.05 })
+  const granite = surface({ map: stoneTexture('cinza'), roughness: 0.2, metalness: 0.05 })
   slabs(granite, slab(3.36, 0.05, 0.66), [2.2, 0.89, -2.08], 0.2)
-  const stone = new MeshStandardMaterial({ map: stoneTexture('marmore'), roughness: 0.14, metalness: 0.02 })
+  const stone = surface({ map: stoneTexture('marmore'), roughness: 0.14, metalness: 0.02 })
   slabs(stone, slab(2.3, 0.06, 0.95), [2.2, 0.89, -0.5], 0.3)
   slabs(stone, slab(0.06, 0.88, 0.95), [1.06, 0.44, -0.5], 0.3)
   slabs(stone, slab(0.06, 0.88, 0.95), [3.34, 0.44, -0.5], 0.3)
@@ -531,8 +533,8 @@ export function createHouse(detailed: boolean) {
   bathPart(tap, chrome, [-1, 1.21, -2.27], 0.46)
   const mirror = new CylinderGeometry(0.42, 0.42, 0.025, 56)
   mirror.rotateX(Math.PI / 2)
-  const silver = paint('#dfe8ee', 0.05, 0.95)
-  silver.envMapIntensity = 3.2
+  const silver = paint(detailed ? '#dfe8ee' : '#8d999f', 0.05, 0.95)
+  if (silver instanceof MeshStandardMaterial) silver.envMapIntensity = 3.2
   bathPart(mirror, silver, [-1, 1.74, -2.36], 0.5)
   const rimGeometry = new TorusGeometry(0.425, 0.014, 12, 64)
   bathPart(rimGeometry, frame, [-1, 1.74, -2.35], 0.5)
@@ -590,7 +592,7 @@ export function createHouse(detailed: boolean) {
     ),
     coverPart(true),
   )
-  const panelMaterial = new MeshStandardMaterial({ map: floorTexture('madeira'), roughness: 0.42, metalness: 0.02 })
+  const panelMaterial = surface({ map: floorTexture('madeira'), roughness: 0.42, metalness: 0.02 })
   const panels: Piece[] = []
   for (let column = 0; column < 7; column++) {
     for (let row = 0; row < 3; row++) {
@@ -721,9 +723,9 @@ export function createHouse(detailed: boolean) {
   add(splashLayer, () => Math.min(range(grill, 0.55, 1), laid))
 
   const lights = [
-    new PointLight('#ffbe78', 0, 9, 1.6),
-    new PointLight('#ffb870', 0, 7, 1.6),
-    new PointLight('#ffc88c', 0, 7, 1.8),
+    new PointLight(detailed ? '#ffbe78' : '#ffe2c4', 0, 9, 1.6),
+    new PointLight(detailed ? '#ffb870' : '#ffe0c0', 0, 7, 1.6),
+    new PointLight(detailed ? '#ffc88c' : '#ffe4c8', 0, 7, 1.8),
     new PointLight('#ff8a3c', 0, 4, 1.6),
   ]
   lights[0].position.set(2.2, 1.75, 0.3)

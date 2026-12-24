@@ -6,7 +6,7 @@ import {
   HemisphereLight,
   MathUtils,
   Mesh,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   PCFShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
@@ -20,7 +20,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createHouse, type Build } from './house'
 import { clamp, damp, lerp, range, smooth } from './math'
 import { floorTexture, groundFade, stoneTexture, wallTexture } from './textures'
-import { blend, rooms, travel, viewAt } from './views'
+import { blend, rooms, travel, viewAt, type View } from './views'
 
 interface Frame {
   x: number
@@ -55,14 +55,18 @@ export async function startHouse(root: HTMLElement) {
   await pause()
 
   const scene = new Scene()
-  const environment = new PMREMGenerator(renderer)
-  scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture
-  scene.environmentIntensity = 0.32
-  environment.dispose()
-  await pause()
+  if (!coarse) {
+    const environment = new PMREMGenerator(renderer)
+    scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environmentIntensity = 0.32
+    environment.dispose()
+    await pause()
+  }
 
   const camera = new PerspectiveCamera(FOV, 1, 1, 90)
-  const sky = new HemisphereLight('#c4cdd6', '#5b5048', 0.75)
+  const skyDay = coarse ? 1.15 : 0.75
+  const skyNight = coarse ? 0.36 : 0.22
+  const sky = new HemisphereLight('#c4cdd6', '#5b5048', skyDay)
   scene.add(sky)
   const sun = new DirectionalLight('#ffe2c2', 3.1)
   sun.position.set(9, 9.5, 11)
@@ -78,7 +82,7 @@ export async function startHouse(root: HTMLElement) {
 
   const ground = new Mesh(
     new CircleGeometry(15, 64),
-    new MeshStandardMaterial({ color: '#53585e', roughness: 0.96, transparent: true, alphaMap: groundFade() }),
+    new MeshLambertMaterial({ color: '#53585e', transparent: true, alphaMap: groundFade() }),
   )
   ground.rotation.x = -Math.PI / 2
   ground.position.y = -0.245
@@ -97,7 +101,7 @@ export async function startHouse(root: HTMLElement) {
   let stops: number[] = []
   let step = 0
   let goal = 0
-  let intro = calm ? 1 : 0
+  let intro = calm || root.querySelector<HTMLElement>('[data-poster]')!.offsetHeight ? 1 : 0
   let sway = 0
   let swayGoal = 0
   let last = 0
@@ -168,15 +172,10 @@ export async function startHouse(root: HTMLElement) {
     scrim.style.opacity = smooth(range(step, 0.35, 0.8) * (1 - range(step, 5.3, 5.7))).toFixed(3)
   }
 
-  const placeCamera = () => {
-    const view = viewAt(step, roomView, smooth(house.grill))
-    const { index, amount } = travel(step)
-    const from = frames[index]
-    const to = frames[index + 1]
-    const mix = (key: keyof Frame) => lerp(from[key], to[key], amount)
-    const pixels = Math.min(mix('width') / view.fit[0], mix('height') / view.fit[1])
-    const distance = height / pixels / (2 * Math.tan(MathUtils.degToRad(FOV / 2)))
-    const turn = MathUtils.degToRad(view.turn + sway * 5 + (1 - smooth(clamp(intro))) * -26)
+  const aim = (view: View, frame: Frame, wide: number, high: number, shift = 0) => {
+    const pixels = Math.min(frame.width / view.fit[0], frame.height / view.fit[1])
+    const distance = high / pixels / (2 * Math.tan(MathUtils.degToRad(FOV / 2)))
+    const turn = MathUtils.degToRad(view.turn + shift)
     const tilt = MathUtils.degToRad(view.tilt)
     const [x, y, z] = view.target
     camera.position.set(
@@ -185,14 +184,24 @@ export async function startHouse(root: HTMLElement) {
       z + Math.cos(turn) * Math.cos(tilt) * distance,
     )
     camera.lookAt(x, y, z)
-    camera.aspect = width / height
+    camera.aspect = wide / high
     camera.near = Math.max(distance * 0.2, distance - (view.cut - z) * Math.cos(tilt) * Math.cos(turn), 0.5)
     camera.far = distance + 40
-    const centerX = mix('x') + mix('width') / 2
-    const centerY = mix('y') + mix('height') / 2
-    scrim.style.setProperty('--edge', `${Math.round(mix('y') + mix('height'))}px`)
-    camera.setViewOffset(width, height, width / 2 - centerX, height / 2 - centerY, width, height)
+    const centerX = frame.x + frame.width / 2
+    const centerY = frame.y + frame.height / 2
+    camera.setViewOffset(wide, high, wide / 2 - centerX, high / 2 - centerY, wide, high)
     camera.updateProjectionMatrix()
+  }
+
+  const placeCamera = () => {
+    const view = viewAt(step, roomView, smooth(house.grill))
+    const { index, amount } = travel(step)
+    const from = frames[index]
+    const to = frames[index + 1]
+    const mix = (key: keyof Frame) => lerp(from[key], to[key], amount)
+    const frame = { x: mix('x'), y: mix('y'), width: mix('width'), height: mix('height') }
+    scrim.style.setProperty('--edge', `${Math.round(frame.y + frame.height)}px`)
+    aim(view, frame, width, height, sway * 5 + (1 - smooth(clamp(intro))) * -26)
   }
 
   const placeHouse = (delta: number) => {
@@ -215,7 +224,7 @@ export async function startHouse(root: HTMLElement) {
     const dark = smooth(range(step, 5.25, 5.95)) * night
     sun.intensity = lerp(3.1, 0.85, dark)
     sun.color.lerpColors(sunDay, sunNight, dark)
-    sky.intensity = lerp(0.75, 0.22, dark)
+    sky.intensity = lerp(skyDay, skyNight, dark)
     scene.environmentIntensity = lerp(0.32, 0.1, dark)
     house.glow(dark)
   }
@@ -370,20 +379,19 @@ export async function startHouse(root: HTMLElement) {
     if (name === 'piso') house.setFloor(value)
     wake()
   })
+  placeCamera()
+  await renderer.compileAsync(scene, camera)
+  compiled = true
+  wake()
+  root.dataset.ready = ''
+  await pause()
   root.querySelectorAll<HTMLElement>('[data-stone]').forEach((swatch) => {
     swatch.append(stoneTexture(swatch.dataset.stone!).image as HTMLCanvasElement)
   })
   root.querySelectorAll<HTMLElement>('[data-floor]').forEach((swatch) => {
     swatch.append(floorTexture(swatch.dataset.floor!).image as HTMLCanvasElement)
   })
-
   root.querySelectorAll<HTMLElement>('[data-wall]').forEach((swatch) => {
     swatch.append(wallTexture(swatch.dataset.wall!).image as HTMLCanvasElement)
   })
-
-  placeCamera()
-  await renderer.compileAsync(scene, camera)
-  compiled = true
-  wake()
-  root.dataset.ready = ''
 }
