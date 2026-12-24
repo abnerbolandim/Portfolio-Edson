@@ -10,7 +10,8 @@ Website for my dad, a bricklayer with more than 30 years of experience in Santa 
 
 - **A house that builds itself.** Scrolling takes it from the foundation to the finished house, and each stage introduces one of his services.
 - **A room builder.** Visitors pick the tiles, colors, countertop and floor for a kitchen, a bathroom, a bedroom or a barbecue area, and see the result in 3D.
-- **Quotes on WhatsApp.** The button opens a chat with the chosen options already written in the message.
+- **Something to touch in every section.** Bricks and roof tiles flip, the front door opens, the lights switch off, and a hard hat climbs the steps of how he works.
+- **Quotes on WhatsApp.** The button opens a chat with the chosen options and city already written in the message.
 
 The site is in Portuguese, for his clients.
 
