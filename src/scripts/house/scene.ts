@@ -1,6 +1,7 @@
 import {
   ACESFilmicToneMapping,
   CircleGeometry,
+  Color,
   DirectionalLight,
   HemisphereLight,
   MathUtils,
@@ -77,6 +78,8 @@ export function startHouse(root: HTMLElement) {
   ground.receiveShadow = true
   scene.add(ground)
 
+  const sunDay = new Color('#ffe2c2')
+  const sunNight = new Color('#7f9fd0')
   const house = createHouse(!coarse, () => wake())
   scene.add(house.group)
 
@@ -174,6 +177,15 @@ export function startHouse(root: HTMLElement) {
     camera.updateProjectionMatrix()
   }
 
+  const placeLight = () => {
+    const night = smooth(range(step, 5.25, 5.95))
+    sun.intensity = lerp(3.1, 0.85, night)
+    sun.color.lerpColors(sunDay, sunNight, night)
+    sky.intensity = lerp(0.75, 0.22, night)
+    scene.environmentIntensity = lerp(0.32, 0.1, night)
+    house.glow(night)
+  }
+
   const render = (time: number) => {
     request = 0
     const delta = last ? Math.min((time - last) / 1000, 0.05) : 0.016
@@ -193,7 +205,7 @@ export function startHouse(root: HTMLElement) {
     }
     const swapping = house.swapTiles(delta)
     if (house.update(build)) renderer.shadowMap.needsUpdate = true
-    house.glow(0)
+    placeLight()
     placeCamera()
     paintText()
     renderer.render(scene, camera)
