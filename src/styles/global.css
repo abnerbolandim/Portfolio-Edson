@@ -131,6 +131,7 @@ p {
   border-radius: 6px;
   background: var(--brick);
   color: #fff;
+  font-family: inherit;
   font-size: 1.0625rem;
   font-weight: 700;
   text-decoration: none;

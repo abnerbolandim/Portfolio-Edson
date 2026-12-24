@@ -89,10 +89,18 @@ const groups = [
       ))
     }
   </div>
-  <a class="btn" href={whatsappUrl} target="_blank" rel="noopener">
-    <WhatsAppIcon />
-    Pedir orçamento assim
-  </a>
+  <div class="send">
+    <a class="btn" href={whatsappUrl} target="_blank" rel="noopener">
+      <WhatsAppIcon />
+      Pedir orçamento assim
+    </a>
+    <button class="btn btn-quiet" type="button" data-photo>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M9 4 7.2 6.5H4A1.5 1.5 0 0 0 2.5 8v10.5A1.5 1.5 0 0 0 4 20h16a1.5 1.5 0 0 0 1.5-1.5V8A1.5 1.5 0 0 0 20 6.5h-3.2L15 4Zm3 4.8a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8Zm0 2a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z" fill="currentColor" fill-rule="evenodd" />
+      </svg>
+      <span>Salvar foto</span>
+    </button>
+  </div>
 </form>
 
 <script>
@@ -257,7 +265,10 @@ const groups = [
     font-weight: 600;
   }
 
-  .btn {
+  .send {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 22px;
   }
 
@@ -300,10 +311,29 @@ const groups = [
       margin-top: 8px;
     }
 
-    .btn {
-      width: 100%;
+    .send {
+      flex-wrap: nowrap;
       margin-top: 12px;
+    }
+
+    .send a {
+      flex: 1;
       justify-content: center;
+    }
+
+    .send button {
+      flex: none;
+      width: 54px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .send button span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
 
@@ -349,9 +379,12 @@ const groups = [
       font-size: 1rem;
     }
 
+    .send {
+      margin-top: 6px;
+    }
+
     .btn {
       min-height: 44px;
-      margin-top: 6px;
     }
   }
 

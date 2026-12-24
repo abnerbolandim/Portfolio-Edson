@@ -21,6 +21,7 @@ import { createHouse, type Build } from './house'
 import { clamp, damp, lerp, range, smooth } from './math'
 import { floorTexture, groundFade, stoneTexture, wallTexture } from './textures'
 import { blend, rooms, travel, viewAt, type View } from './views'
+import { sendPhoto } from './photo'
 
 interface Frame {
   x: number
@@ -363,6 +364,17 @@ export async function startHouse(root: HTMLElement) {
     nightGoal = nightGoal ? 0 : 1
     switchLight.textContent = nightGoal ? 'Ver de dia' : 'Ver de noite'
     wake()
+  })
+
+  root.querySelector('[data-photo]')!.addEventListener('click', () => {
+    renderer.setPixelRatio(1)
+    renderer.setSize(1600, 1100, false)
+    aim(rooms[room], { x: -80, y: -50, width: 1760, height: 1200 }, 1600, 1100)
+    renderer.render(scene, camera)
+    const form = root.querySelector<HTMLElement>('[data-builder]')!
+    const name = form.querySelector('input[name="comodo"]:checked')!.nextElementSibling!.textContent!
+    sendPhoto(canvas, name, form.dataset.summary!)
+    resize()
   })
 
   const choice = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value

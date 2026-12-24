@@ -20,9 +20,10 @@ if (form) {
       room() === 'quarto'
         ? `parede de ${picked('parede').message}`
         : `azulejo ${picked('cor').message} ${picked('azulejo').message}`
+    const choices = `${covering}, bancada de ${picked('bancada').message} e piso de ${picked('piso').message}`
+    form.dataset.summary = choices[0].toUpperCase() + choices.slice(1)
     link.href = whatsappLink(
-      `Olá, Edson! Montei ${picked('comodo').message} no site: ${covering}, ` +
-        `bancada de ${picked('bancada').message} e piso de ${picked('piso').message}. Quero pedir um orçamento.`,
+      `Olá, Edson! Montei ${picked('comodo').message} no site: ${choices}. Quero pedir um orçamento.`,
     )
   }
 
