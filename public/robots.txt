@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /whatsapp
 
 Sitemap: https://portfolio-edson.vercel.app/sitemap.xml

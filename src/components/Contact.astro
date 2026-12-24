@@ -1,6 +1,6 @@
 ---
 import WhatsAppIcon from './WhatsAppIcon.astro'
-import { cities, phone, phoneUrl, whatsappUrl } from '../data/contact'
+import { cities, whatsappUrl } from '../data/contact'
 
 let seed = 31
 const next = () => {
@@ -41,7 +41,7 @@ const background = `background-image: url("data:image/svg+xml,${encodeURICompone
         ))
       }
     </fieldset>
-    <a class="phone" href={phoneUrl}>{phone}</a>
+    <a class="phone" href={whatsappUrl} data-phone>WhatsApp</a>
     <a class="btn btn-dark" data-ask href={whatsappUrl} target="_blank" rel="noopener">
       <WhatsAppIcon />
       Pedir orçamento

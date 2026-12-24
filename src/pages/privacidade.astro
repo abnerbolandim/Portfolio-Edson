@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro'
-import { phone, whatsappUrl } from '../data/contact'
+import { whatsappUrl } from '../data/contact'
 ---
 
 <Base
@@ -12,9 +12,9 @@ import { phone, whatsappUrl } from '../data/contact'
     <p>Este site não usa cookies, não pede cadastro e não rastreia quem visita.</p>
     <h2>Quando você me chama</h2>
     <p>
-      O botão de orçamento abre o WhatsApp. Se você montou um ambiente ou marcou a cidade, isso vai escrito na mensagem, e
-      nada fica guardado no site. A conversa acontece lá e segue as regras de privacidade do próprio
-      WhatsApp. Uso o seu número, o endereço da obra e as fotos que você mandar só para fazer o orçamento e o serviço.
+      O botão de orçamento abre o WhatsApp. Se você montou um ambiente, planejou a obra ou marcou a cidade, isso vai
+      escrito na mensagem, e nada fica guardado no site. A foto do ambiente é feita no seu próprio aparelho. A conversa
+      acontece lá e segue as regras de privacidade do próprio WhatsApp. Uso o seu número, o endereço da obra e as fotos que você mandar só para fazer o orçamento e o serviço.
     </p>
     <h2>Hospedagem</h2>
     <p>
@@ -24,7 +24,7 @@ import { phone, whatsappUrl } from '../data/contact'
     <h2>Seus direitos</h2>
     <p>
       Pela Lei Geral de Proteção de Dados, você pode pedir para ver, corrigir ou apagar os seus dados. É só falar comigo
-      no <a href={whatsappUrl} target="_blank" rel="noopener">WhatsApp {phone}</a>.
+      no <a href={whatsappUrl} target="_blank" rel="noopener">WhatsApp</a>.
     </p>
   </article>
 </Base>

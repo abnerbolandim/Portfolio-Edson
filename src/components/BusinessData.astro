@@ -1,5 +1,5 @@
 ---
-import { cities, phoneUrl } from '../data/contact'
+import { cities } from '../data/contact'
 import { services } from '../data/services'
 
 const url = new URL('/', Astro.site).href
@@ -12,7 +12,6 @@ const business = {
   alternateName: 'Edson Pedreiro',
   description: 'Pedreiro com mais de 30 anos de experiência em alvenaria, azulejo, acabamento e reformas.',
   url,
-  telephone: phoneUrl.replace('tel:', ''),
   image: new URL('/og.jpg', url).href,
   logo: new URL('/icon-180.png', url).href,
   founder: { '@type': 'Person', name: 'Edson Bolandim', jobTitle: 'Pedreiro' },
