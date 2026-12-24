@@ -8,12 +8,15 @@ import {
   floorOf,
   format,
   has,
+  isPlanLink,
+  linkOf,
   listOf,
   MOST_OPENINGS,
   MOST_ROOMS,
   nameOf,
   NOTE_LENGTH,
   planText,
+  readLink,
   restore,
   sizeOf,
   sizeText,
@@ -44,7 +47,7 @@ if (section) {
 
   const load = () => {
     try {
-      const saved = restore(localStorage.getItem(STORE))
+      const saved = readLink() ?? restore(localStorage.getItem(STORE))
       if (saved) ({ plans, order } = saved)
     } catch {
       return
@@ -52,6 +55,7 @@ if (section) {
   }
 
   const store = () => {
+    if (isPlanLink()) history.replaceState(null, '', location.pathname)
     try {
       localStorage.setItem(STORE, JSON.stringify({ plans, order }))
     } catch {
@@ -302,10 +306,25 @@ if (section) {
   })
   house?.addEventListener('change', () => setTimeout(showCarry))
 
+  part('share').addEventListener('click', async () => {
+    const url = linkOf(plans, order)
+    const touch = matchMedia('(pointer: coarse)').matches
+    try {
+      if (touch && navigator.share) await navigator.share({ title: 'Plano da obra', url })
+      else {
+        await navigator.clipboard.writeText(url)
+        say(part('share'), 'Link copiado')
+      }
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') say(part('share'), 'Não deu para compartilhar')
+    }
+  })
+
   part('reset').addEventListener('click', () => {
     plans = [createPlan('sala')]
     order = createOrder()
     choose(0)
+    if (isPlanLink()) history.replaceState(null, '', location.pathname)
     try {
       localStorage.removeItem(STORE)
     } catch {
@@ -321,12 +340,22 @@ if (section) {
     read()
   }
 
-  whenNear(section, () => {
+  const start = () => {
     load()
     fill()
     show()
     import('./plan')
       .then(({ startPlan }) => startPlan(section, () => plans[current], resize))
       .catch(() => part('plan').remove())
+  }
+
+  if (isPlanLink()) {
+    start()
+    go('resumo')
+    section.scrollIntoView({ behavior: 'instant' })
+  } else whenNear(section, start)
+
+  addEventListener('hashchange', () => {
+    if (isPlanLink()) location.reload()
   })
 }

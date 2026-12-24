@@ -247,3 +247,23 @@ export const restore = (text: string | null) => {
     return undefined
   }
 }
+
+const LINK = '#plano='
+
+export const linkOf = (plans: Plan[], order: Order) => {
+  const bytes = new TextEncoder().encode(JSON.stringify({ plans, order }))
+  const text = btoa(String.fromCharCode(...bytes))
+  return `${location.origin}/${LINK}${text.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`
+}
+
+export const isPlanLink = () => location.hash.startsWith(LINK)
+
+export const readLink = () => {
+  if (!isPlanLink()) return undefined
+  try {
+    const text = atob(location.hash.slice(LINK.length).replaceAll('-', '+').replaceAll('_', '/'))
+    return restore(new TextDecoder().decode(Uint8Array.from(text, (letter) => letter.charCodeAt(0))))
+  } catch {
+    return undefined
+  }
+}
