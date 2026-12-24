@@ -1,3 +1,4 @@
+import { colors, floors, patterns, stones, walls } from '../data/builder'
 import { cities } from '../data/contact'
 import {
   buildings,
@@ -25,6 +26,11 @@ export interface Plan {
   layout: string
   height: number
   walls: string
+  floorLook: string
+  tileColor: string
+  tilePattern: string
+  stone: string
+  cover: string
   measured: boolean
 }
 
@@ -70,6 +76,11 @@ export const createPlan = (room: RoomId): Plan => {
     layout: 'reto',
     height: 1.5,
     walls: 'todas',
+    floorLook: '',
+    tileColor: '',
+    tilePattern: '',
+    stone: '',
+    cover: '',
     measured: false,
   }
 }
@@ -143,19 +154,28 @@ export const sizeText = (plan: Plan) =>
     .filter(Boolean)
     .join(', ')
 
+const messageOf = (list: readonly { id: string; message: string }[], chosen: string) =>
+  list.find(({ id }) => id === chosen)?.message ?? ''
+
 export const workText = (plan: Plan) =>
   jobs
     .filter(({ id }) => has(plan, id))
     .map(({ id, message }) => {
       if (id === 'piso') {
-        return `${message} de ${plan.piece} × ${plan.piece} cm${plan.layout === 'diagonal' ? ' na diagonal' : ''}`
+        const look = messageOf(floors, plan.floorLook)
+        const turned = plan.layout === 'diagonal' ? ' na diagonal' : ''
+        return `${message} de ${plan.piece} × ${plan.piece} cm${turned}${look && ` em ${look}`}`
       }
       if (id === 'azulejo') {
         const where = plan.walls === 'uma' ? ' só na parede do fundo' : ''
-        return `${message} até ${format(plan.height)} m${where}`
+        const color = colors.find(({ id }) => id === plan.tileColor)?.name.toLowerCase()
+        const look = ['azulejo', color, messageOf(patterns, plan.tilePattern)].filter(Boolean).join(' ')
+        return `${look} na parede até ${format(plan.height)} m${where}`
       }
+      if (id === 'bancada' && plan.stone) return `${message} de ${messageOf(stones, plan.stone)}`
       return message
     })
+    .concat(plan.cover ? `parede de ${messageOf(walls, plan.cover)}` : [])
     .join(', ') || 'serviço a combinar'
 
 export const planText = (plans: Plan[], order: Order) => {
@@ -206,6 +226,11 @@ export const restore = (text: string | null) => {
         layout: option<string>(plan.layout, ids(layouts), base.layout),
         height: number(plan.height, 0.6, ceiling, base.height),
         walls: option<string>(plan.walls, ids(sides), base.walls),
+        floorLook: option(plan.floorLook, ids(floors), ''),
+        tileColor: option(plan.tileColor, ids(colors), ''),
+        tilePattern: option(plan.tilePattern, ids(patterns), ''),
+        stone: option(plan.stone, ids(stones), ''),
+        cover: option(plan.cover, ids(walls), ''),
         measured: true,
       }
     })

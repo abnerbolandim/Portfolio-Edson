@@ -36,6 +36,8 @@ if (section) {
   const remove = part<HTMLButtonElement>('remove')
   const copy = part<HTMLButtonElement>('copy')
 
+  const house = document.querySelector<HTMLElement>('[data-builder]')
+
   let plans: Plan[] = [createPlan('sala')]
   let order: Order = createOrder()
   let current = 0
@@ -103,6 +105,15 @@ if (section) {
     )
   }
 
+  const built = (name: string) => house!.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value
+
+  const showCarry = () => {
+    const plan = plans[current]
+    const match = house?.dataset.touched === '' && built('comodo').replace('gourmet', 'area') === plan.room
+    part('carry').hidden = !match
+    if (match) part('built').textContent = house!.dataset.summary!
+  }
+
   const show = () => {
     const plan = plans[current]
     const values = {
@@ -133,6 +144,7 @@ if (section) {
 
     showRooms()
     showSummary()
+    showCarry()
     remove.hidden = plans.length < 2
     add.hidden = plans.length >= MOST_ROOMS
     part('left').textContent = String(NOTE_LENGTH - order.note.length)
@@ -142,6 +154,12 @@ if (section) {
     section.dispatchEvent(new Event('plan'))
   }
 
+
+  const pick = (name: string, value: string) => {
+    form.querySelectorAll<HTMLInputElement>(`[name="${name}"]`).forEach((input) => {
+      input.checked = input.value === value
+    })
+  }
 
   const fill = () => {
     const plan = plans[current]
@@ -155,16 +173,16 @@ if (section) {
       peca: plan.piece,
       paginacao: plan.layout,
       paredes: plan.walls,
-      tipo: order.building,
-      cidade_obra: order.city,
-      inicio: order.start,
-      material: order.material,
       recado: order.note,
     }
+    pick('cor_piso', plan.floorLook)
+    pick('cor_azulejo', plan.tileColor)
+    pick('estado', plan.state)
+    pick('tipo', order.building)
+    pick('cidade_obra', order.city)
+    pick('inicio', order.start)
+    pick('material', order.material)
     for (const [name, value] of Object.entries(values)) field(name).value = String(value)
-    form.querySelectorAll<HTMLInputElement>('[name="estado"]').forEach((input) => {
-      input.checked = input.value === plan.state
-    })
     for (const input of services) input.checked = has(plan, input.value)
   }
 
@@ -205,6 +223,8 @@ if (section) {
     plan.piece = Number(field('peca').value)
     plan.layout = field('paginacao').value
     plan.walls = field('paredes').value
+    plan.floorLook = field('cor_piso').value
+    plan.tileColor = field('cor_azulejo').value
     plan.jobs = services.filter(({ checked }) => checked).map(({ value }) => value)
     order = {
       building: field('tipo').value,
@@ -251,16 +271,36 @@ if (section) {
     add.focus({ preventScroll: true })
   })
 
+  const say = (button: HTMLElement, text: string) => {
+    button.dataset.label ??= button.textContent!
+    button.textContent = text
+    setTimeout(() => (button.textContent = button.dataset.label!), 2200)
+  }
+
   copy.addEventListener('click', async () => {
-    const label = copy.textContent
     try {
       await navigator.clipboard.writeText(planText(plans, order).replaceAll('*', ''))
-      copy.textContent = 'Copiado'
+      say(copy, 'Copiado')
     } catch {
-      copy.textContent = 'Não deu para copiar'
+      say(copy, 'Não deu para copiar')
     }
-    setTimeout(() => (copy.textContent = label), 2200)
   })
+
+  part('use').addEventListener('click', () => {
+    const plan = plans[current]
+    const bedroom = plan.room === 'quarto'
+    plan.floorLook = built('piso')
+    plan.stone = built('bancada')
+    plan.tileColor = bedroom ? '' : built('cor')
+    plan.tilePattern = bedroom ? '' : built('azulejo')
+    plan.cover = bedroom ? built('parede') : ''
+    plan.jobs = [...new Set([...plan.jobs, 'piso', 'bancada', ...(bedroom ? [] : ['azulejo'])])]
+    fill()
+    show()
+    store()
+    say(part('use'), 'Pronto, está no plano')
+  })
+  house?.addEventListener('change', () => setTimeout(showCarry))
 
   part('reset').addEventListener('click', () => {
     plans = [createPlan('sala')]

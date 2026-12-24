@@ -15,6 +15,8 @@ import {
   SRGBColorSpace,
   Vector3,
 } from 'three'
+import { colors } from '../data/builder'
+import { tones } from '../data/planner'
 import { createFurniture } from './furniture'
 import { createRandom, damp, easeOut } from './house/math'
 import { doorOf, has, windowOf, type Opening, type Plan } from './plan-model'
@@ -27,6 +29,7 @@ const TILE = [0.6, 0.3]
 const TILT = 0.66
 const TURN = -0.7
 const OPENINGS = 3
+const TILE_COLOR = '#9fbccb'
 
 function tapeTexture() {
   const canvas = document.createElement('canvas')
@@ -97,8 +100,9 @@ export function startPlan(section: HTMLElement, read: () => Plan, resize: (width
     }
     return new Array<number>(mesh.count).fill(0)
   }
-  const levels = tint(tiles, '#d9d3c8', 0.045)
-  const facingLevels = tint(facing, '#9fbccb', 0.07)
+  const levels = tint(tiles, tones.claro, 0.045)
+  const facingLevels = tint(facing, TILE_COLOR, 0.07)
+  let shades = ''
   const furniture = createFurniture(box)
 
   const wood = paint('#8d5c38')
@@ -208,6 +212,13 @@ export function startPlan(section: HTMLElement, read: () => Plan, resize: (width
     const piece = has(current, 'piso') ? current.piece / 100 : 0
     const tile = has(current, 'azulejo') ? current.height : 0
     const diagonal = layout === 'diagonal'
+    const nextShades = `${current.floorLook} ${current.tileColor}`
+    if (nextShades !== shades) {
+      shades = nextShades
+      tint(tiles, tones[current.floorLook] ?? tones.claro, 0.045)
+      tint(facing, colors.find(({ id }) => id === current.tileColor)?.ink ?? TILE_COLOR, 0.07)
+      tiles.instanceColor!.needsUpdate = facing.instanceColor!.needsUpdate = true
+    }
     const nextPattern = `${piece} ${layout}`
     if (nextPattern !== pattern) {
       pattern = nextPattern

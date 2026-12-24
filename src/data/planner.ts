@@ -55,3 +55,11 @@ export const starts = [
   { id: 'meses', name: 'Nos próximos meses', message: 'Quero começar nos próximos meses.' },
   { id: 'pesquisa', name: 'Ainda estou vendo', message: 'Ainda estou vendo quando começar.' },
 ] as const
+
+export const tones: Record<string, string> = {
+  claro: '#d9d3c8',
+  cinza: '#a7aaab',
+  grafite: '#5a5e63',
+  madeira: '#a87c54',
+  terracota: '#b8674a',
+}

@@ -59,6 +59,7 @@ if (form) {
   })
 
   form.addEventListener('change', () => {
+    form.dataset.touched = ''
     showTabs()
     update()
   })

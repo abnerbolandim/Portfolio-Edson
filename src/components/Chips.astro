@@ -2,7 +2,7 @@
 interface Props {
   legend: string
   name: string
-  options: readonly { id: string; name: string }[]
+  options: readonly { id: string; name: string; tone?: string }[]
   checked?: string
   many?: boolean
 }
@@ -17,7 +17,10 @@ const { legend, name, options, checked, many } = Astro.props
       options.map((option) => (
         <label>
           <input type={many ? 'checkbox' : 'radio'} name={name} value={option.id} checked={option.id === checked} />
-          <span>{option.name}</span>
+          <span>
+            {option.tone && <i style={`background: ${option.tone}`} />}
+            {option.name}
+          </span>
         </label>
       ))
     }
@@ -62,8 +65,9 @@ const { legend, name, options, checked, many } = Astro.props
   }
 
   span {
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    gap: 9px;
     min-height: 46px;
     padding: 0 15px;
     border: 2px solid #7a8086;
@@ -72,6 +76,13 @@ const { legend, name, options, checked, many } = Astro.props
     font-weight: 600;
     white-space: nowrap;
     transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-out);
+  }
+
+  i {
+    width: 20px;
+    height: 20px;
+    border: 1px solid #7a8086;
+    border-radius: 3px;
   }
 
   label:active span {
