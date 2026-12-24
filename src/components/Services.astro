@@ -1,0 +1,22 @@
+---
+import ServiceCard from './ServiceCard.astro'
+import SectionHead from './SectionHead.astro'
+import { services } from '../data/services'
+---
+
+<section class="section" id="servicos">
+  <div class="wrap">
+    <SectionHead eyebrow="Serviços" title="O que eu faço" />
+    <div class="cards">
+      {services.map((service) => <ServiceCard {...service} />)}
+    </div>
+  </div>
+</section>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+</style>

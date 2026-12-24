@@ -1,0 +1,77 @@
+---
+import type { Service } from '../data/services'
+
+type Props = Service
+
+const { title, description, icon } = Astro.props
+---
+
+<article class="card">
+  <svg class="card-icon" viewBox="0 0 48 48" aria-hidden="true">
+    {
+      icon === 'tiles' && (
+        <>
+          <rect x="6" y="6" width="16" height="16" rx="2" />
+          <rect x="26" y="6" width="16" height="16" rx="2" />
+          <rect x="6" y="26" width="16" height="16" rx="2" />
+          <rect x="26" y="26" width="16" height="16" rx="2" />
+        </>
+      )
+    }
+    {
+      icon === 'structure' && (
+        <>
+          <path d="M6 40h36M10 40V18M38 40V18M6 18h36M14 18V10h20v8" />
+          <path d="M19 40V28h10v12" />
+        </>
+      )
+    }
+    {icon === 'finishing' && <path d="M8 30h32v4a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6v-4ZM16 30V14a6 6 0 0 1 12 0M28 14h6M34 11v6" />}
+    {
+      icon === 'bricks' && (
+        <path d="M5 10h18v8H5zM25 10h18v8H25zM5 20h8v8H5zM15 20h18v8H15zM35 20h8v8h-8zM5 30h18v8H5zM25 30h18v8H25z" />
+      )
+    }
+  </svg>
+  <h3>{title}</h3>
+  <p>{description}</p>
+</article>
+
+<style>
+  .card {
+    position: relative;
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-2);
+    transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+  }
+
+  .card:hover {
+    border-color: rgb(226 102 42 / 0.55);
+    background: var(--bg-3);
+    transform: translateY(-4px);
+  }
+
+  .card-icon {
+    width: 44px;
+    height: 44px;
+    fill: none;
+    stroke: var(--brick);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  h3 {
+    margin-top: 22px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  p {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 16px;
+  }
+</style>
