@@ -16,6 +16,7 @@ export function createStage(
 ): Stage {
   const box = canvas.parentElement!
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
+  renderer.debug.checkShaderErrors = false
   const scene = new Scene()
   const camera = new PerspectiveCamera(30, 1, 100, 3200)
   let request = 0

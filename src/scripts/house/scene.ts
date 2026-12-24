@@ -22,6 +22,7 @@ import { clamp, damp, lerp, range, smooth } from './math'
 import { floorTexture, groundFade, stoneTexture, wallTexture } from './textures'
 import { blend, rooms, travel, viewAt, type View } from './views'
 import { sendPhoto } from './photo'
+import { whenNear } from '../near'
 
 interface Frame {
   x: number
@@ -50,6 +51,7 @@ export async function startHouse(root: HTMLElement) {
   const coarse = matchMedia('(pointer: coarse)').matches
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  renderer.debug.checkShaderErrors = false
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
   renderer.shadowMap.enabled = true
@@ -95,7 +97,7 @@ export async function startHouse(root: HTMLElement) {
 
   const sunDay = new Color('#ffe2c2')
   const sunNight = new Color('#7f9fd0')
-  const house = createHouse(!coarse)
+  const house = await createHouse(!coarse)
   scene.add(house.group)
   await pause()
 
@@ -427,7 +429,7 @@ export async function startHouse(root: HTMLElement) {
   compiled = true
   wake()
   root.dataset.ready = ''
-  await pause()
+  await new Promise<void>((resolve) => whenNear(chapters[kit], resolve))
   root.querySelectorAll<HTMLElement>('[data-stone]').forEach((swatch) => {
     swatch.append(stoneTexture(swatch.dataset.stone!).image as HTMLCanvasElement)
   })

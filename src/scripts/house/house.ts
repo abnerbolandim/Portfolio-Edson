@@ -60,7 +60,9 @@ const toPieces = (boxes: Box[]): Piece[] =>
     delay,
   }))
 
-export function createHouse(detailed: boolean) {
+const breathe = () => new Promise((resolve) => setTimeout(resolve))
+
+export async function createHouse(detailed: boolean) {
   const surface = ({ roughness, metalness = 0, ...look }: MeshStandardMaterialParameters) =>
     detailed ? new MeshStandardMaterial({ ...look, roughness, metalness }) : new MeshLambertMaterial(look)
   const paint = (color: string, roughness = 0.85, metalness = 0) => surface({ color, roughness, metalness })
@@ -147,6 +149,8 @@ export function createHouse(detailed: boolean) {
   add(new Layer(brickGeometry, clay, gables, { tones: brickTones, span: 0.12, seed: 19 }), (build) =>
     build.walls,
   )
+
+  await breathe()
 
   const spare: Piece[] = []
   for (let level = 0; level < 5; level++) {
@@ -243,6 +247,8 @@ export function createHouse(detailed: boolean) {
   }
   add(new Layer(box, wood, battens, { span: 0.3 }), (build) => range(build.structure, 0.4, 0.58))
 
+  await breathe()
+
   const columns = 38
   const tileWidth = 9 / columns
   const roof: Piece[] = []
@@ -334,6 +340,8 @@ export function createHouse(detailed: boolean) {
     return true
   })
 
+  await breathe()
+
   const frame = paint('#24272b', 0.5, 0.4)
   const edge = (gap: Opening, sill: boolean): Box[] => {
     const z = FRONT - 0.03
@@ -417,6 +425,8 @@ export function createHouse(detailed: boolean) {
     (build) => range(build.tiles, 0, 0.5),
   )
 
+  await breathe()
+
   let bedroom = 0
   let bedroomGoal = 0
   const bath = (run: (build: Build) => number) => (build: Build) => Math.min(run(build), 1 - range(bedroom, 0, 0.35))
@@ -462,6 +472,8 @@ export function createHouse(detailed: boolean) {
     azulejo.map = texture
     azulejo.needsUpdate = true
   }
+  await breathe()
+
   const cabinet = paint('#30343a', 0.55)
   boxes(
     cabinet,
@@ -518,6 +530,7 @@ export function createHouse(detailed: boolean) {
   const bulbs = lamps(new SphereGeometry(0.055, 20, 14), glow, 1.92)
   bulbs.mesh.castShadow = false
 
+  await breathe()
 
   const bathPart = (geometry: BufferGeometry, material: Material, at: [number, number, number], start: number) =>
     add(
@@ -572,6 +585,8 @@ export function createHouse(detailed: boolean) {
   bathPart(new CylinderGeometry(0.13, 0.13, 0.025, 36), chrome, [-3.4, 2.09, -2.02], 0.48)
   bathPart(new CylinderGeometry(0.035, 0.035, 0.05, 20), chrome, [-3.4, 1.05, -2.32], 0.48)
 
+  await breathe()
+
   let cover = 'tijolinho'
   let nextCover = cover
   let covered = 1
@@ -609,6 +624,8 @@ export function createHouse(detailed: boolean) {
     }),
     coverPart(false),
   )
+
+  await breathe()
 
   const furnish = (geometry: BufferGeometry, material: Material, at: [number, number, number], start: number) =>
     add(new Layer(geometry, material, [{ position: at, delay: 0 }], { from: [0, 0.7, 0], span: 1 }), () =>
