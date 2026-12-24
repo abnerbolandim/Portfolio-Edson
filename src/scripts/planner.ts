@@ -326,6 +326,10 @@ if (section) {
       fill()
       show()
       store()
+      const picked = form.querySelector<HTMLElement>('[name="comodo"]:checked')!.parentElement!
+      const strip = picked.parentElement!
+      const left = picked.getBoundingClientRect().left - strip.getBoundingClientRect().left - 20
+      strip.scrollBy({ left, behavior: 'smooth' })
     })
   })
 

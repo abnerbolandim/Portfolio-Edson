@@ -5,14 +5,15 @@ interface Props {
   options: readonly { id: string; name: string; tone?: string }[]
   checked?: string
   many?: boolean
+  strip?: boolean
 }
 
-const { legend, name, options, checked, many } = Astro.props
+const { legend, name, options, checked, many, strip } = Astro.props
 ---
 
 <fieldset>
   <legend>{legend}</legend>
-  <div>
+  <div class:list={{ strip }}>
     {
       options.map((option) => (
         <label>
@@ -98,6 +99,16 @@ const { legend, name, options, checked, many } = Astro.props
   input:focus-visible + span {
     outline: 3px solid var(--brick);
     outline-offset: 3px;
+  }
+
+  @media (max-width: 760px) {
+    .strip {
+      flex-wrap: nowrap;
+      margin: 0 -20px;
+      padding: 5px 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {

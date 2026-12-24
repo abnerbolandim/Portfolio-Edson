@@ -75,15 +75,17 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
         </div>
         <div class="starters" role="group" aria-label="Comece por um pronto" data-starters>
           <p>Comece por um pronto</p>
-          {
-            starters.map((starter) => (
-              <button type="button" data-starter={starter.id} aria-pressed="false">
-                {starter.name}
-              </button>
-            ))
-          }
+          <div>
+            {
+              starters.map((starter) => (
+                <button type="button" data-starter={starter.id} aria-pressed="false">
+                  {starter.name}
+                </button>
+              ))
+            }
+          </div>
         </div>
-        <Chips legend="Qual é o cômodo?" name="comodo" options={rooms} checked="sala" />
+        <Chips legend="Qual é o cômodo?" name="comodo" options={rooms} checked="sala" strip />
         <div class="sliders">
           {
             sizes.map((size) => (
@@ -352,6 +354,7 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
   .panel,
   .detail {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 26px;
     min-width: 0;
   }
@@ -612,7 +615,7 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
     display: none;
   }
 
-  .starters {
+  .starters div {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -623,8 +626,7 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
   }
 
   .starters p {
-    width: 100%;
-    margin-bottom: 2px;
+    margin-bottom: 10px;
     font-size: 1.125rem;
     font-weight: 700;
   }
@@ -638,6 +640,7 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
     color: #fff;
     font: inherit;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color 0.16s ease, transform 0.16s var(--ease-out);
   }
@@ -734,6 +737,19 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
       grid-row: auto;
       height: clamp(240px, 40svh, 360px);
       margin: 12px -20px 0;
+    }
+
+    .wrap:has([data-step='resumo']:not([hidden])) .plan {
+      position: relative;
+      top: 0;
+    }
+
+    .starters div {
+      flex-wrap: nowrap;
+      margin: 0 -20px;
+      padding: 4px 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
 
     .title {

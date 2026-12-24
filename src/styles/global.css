@@ -99,7 +99,7 @@ p {
 }
 
 .wrap {
-  width: min(100% - 40px, var(--wrap));
+  width: min(100% - 2 * max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)), var(--wrap));
   margin-inline: auto;
 }
 

@@ -60,7 +60,7 @@ const tiles = Array.from({ length: total }, () => Math.floor(next() * 4) * 90)
 
   .text {
     max-width: 680px;
-    padding: clamp(72px, 11vw, 150px) 24px clamp(72px, 11vw, 150px) clamp(28px, 6vw, 96px);
+    padding: clamp(72px, 11vw, 150px) max(24px, env(safe-area-inset-right, 0px)) clamp(72px, 11vw, 150px) clamp(28px, 6vw, 96px);
   }
 
   p {
