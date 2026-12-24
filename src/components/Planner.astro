@@ -188,11 +188,16 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
         <Chips legend="Em qual cidade?" name="cidade_obra" options={cities.map((city) => ({ id: city, name: city }))} />
         <Chips legend="Quando quer começar?" name="inicio" options={starts} />
         <Chips legend="E o material?" name="material" options={materials} />
-        <label class="note">
-          <span>Quer contar mais alguma coisa?</span>
-          <textarea name="recado" rows="3" maxlength="300"></textarea>
+        <div class="note" data-note>
+          <label for="recado">Quer contar mais alguma coisa?</label>
+          <textarea id="recado" name="recado" rows="3" maxlength="300" aria-describedby="bronca"></textarea>
           <small>Restam <span data-left>300</span> letras.</small>
-        </label>
+          <div class="bricked" data-wall hidden>
+            <p data-bricked aria-hidden="true"></p>
+            <button class="btn btn-dark" type="button">Tirar e continuar</button>
+          </div>
+          <p class="scold" id="bronca" role="status" data-scold></p>
+        </div>
         <div class="actions">
           <a class="btn" href={whatsappUrl} target="_blank" rel="noopener" data-send>
             <WhatsAppIcon />
@@ -549,6 +554,64 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
     gap: 10px;
   }
 
+  .bricked {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 6px;
+    background: #cdd1d2;
+  }
+
+  .bricked[hidden] {
+    display: none;
+  }
+
+  .bricked p {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    line-height: 1.9;
+  }
+
+  .bricked :global(.bricks) {
+    display: inline-grid;
+    grid-auto-flow: column;
+    gap: 2px;
+    vertical-align: middle;
+    padding: 2px;
+    background: #e3e5e5;
+  }
+
+  .bricked :global(.bricks i) {
+    width: 16px;
+    height: 20px;
+    border-radius: 1px;
+    background: var(--brick);
+  }
+
+  .bricked :global(.bricks i:nth-child(even)) {
+    background: #9d3b17;
+  }
+
+  .bricked :global(.bricks[data-fresh] i) {
+    animation: lay 0.34s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+    animation-delay: calc(var(--order) * 55ms);
+  }
+
+  @keyframes lay {
+    from {
+      opacity: 0;
+      transform: translateY(-34px) rotate(-14deg);
+    }
+  }
+
+  .scold {
+    font-weight: 700;
+  }
+
+  .scold:empty {
+    display: none;
+  }
+
   .starters {
     display: flex;
     flex-wrap: wrap;
@@ -587,7 +650,7 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
     background: var(--ink);
   }
 
-  .note > span {
+  .note > label {
     font-size: 1.125rem;
     font-weight: 700;
   }

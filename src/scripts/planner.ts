@@ -1,6 +1,7 @@
 import { whatsappLink } from '../data/contact'
 import { bricks, rooms, starters, type RoomId } from '../data/planner'
 import { whenNear } from './near'
+import { watchNote } from './note'
 import { say, shareLink } from './share'
 import {
   boxKinds,
@@ -48,6 +49,11 @@ if (section) {
   let order: Order = createOrder()
   let current = 0
   const fresh = new WeakSet(plans)
+
+  const note = watchNote(part('note'), (text) => {
+    field('recado').value = text
+    read()
+  })
 
   const load = () => {
     try {
@@ -169,6 +175,7 @@ if (section) {
     remove.hidden = plans.length < 2
     add.hidden = plans.length >= MOST_ROOMS
     part('left').textContent = String(NOTE_LENGTH - order.note.length)
+    part('send').ariaDisabled = String(!note.check())
     part<HTMLAnchorElement>('send').href = whatsappLink(
       `Olá, Edson! Planejei a minha obra no site.\n\n${planText(plans, order)}\n\nPode me passar um orçamento?`,
     )
@@ -329,7 +336,12 @@ if (section) {
     say(part('twin'), 'Copiado, já pode mudar')
   })
 
+  part('send').addEventListener('click', () => {
+    if (part('send').ariaDisabled === 'true') note.refuse()
+  })
+
   copy.addEventListener('click', async () => {
+    if (!note.check()) return note.refuse()
     try {
       await navigator.clipboard.writeText(planText(plans, order).replaceAll('*', ''))
       say(copy, 'Copiado')
@@ -355,6 +367,7 @@ if (section) {
   house?.addEventListener('change', () => setTimeout(showCarry))
 
   part('share').addEventListener('click', () => {
+    if (!note.check()) return note.refuse()
     shareLink(part('share'), { title: 'Plano da obra', url: linkOf(plans, order) })
   })
 

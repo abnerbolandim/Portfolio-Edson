@@ -94,6 +94,7 @@ document.addEventListener(
     const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href]')
     if (!link || link.origin !== location.origin || link.pathname !== '/whatsapp') return
     event.preventDefault()
+    if (link.ariaDisabled === 'true') return
     const topic = link.hasAttribute('data-context') && topicLink()
     const { search } = topic ? new URL(topic, location.origin) : link
     verify(() => openChat(search))
