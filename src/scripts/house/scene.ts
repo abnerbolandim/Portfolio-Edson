@@ -31,7 +31,9 @@ const INTRO_SECONDS = 2.6
 const SHORT_SCREEN = '(max-height: 560px) and (min-width: 600px)'
 const SIDE_BY_SIDE = `(min-width: 900px), ${SHORT_SCREEN}`
 
-export function startHouse(root: HTMLElement) {
+const pause = () => new Promise((resolve) => setTimeout(resolve))
+
+export async function startHouse(root: HTMLElement) {
   const stage = root.querySelector<HTMLElement>('[data-stage]')!
   const canvas = root.querySelector<HTMLCanvasElement>('canvas')!
   const scrim = root.querySelector<HTMLElement>('[data-scrim]')!
@@ -47,12 +49,14 @@ export function startHouse(root: HTMLElement) {
   renderer.shadowMap.type = PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.localClippingEnabled = true
+  await pause()
 
   const scene = new Scene()
   const environment = new PMREMGenerator(renderer)
   scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environmentIntensity = 0.32
   environment.dispose()
+  await pause()
 
   const camera = new PerspectiveCamera(FOV, 1, 1, 90)
   const sky = new HemisphereLight('#c4cdd6', '#5b5048', 0.75)
@@ -82,6 +86,7 @@ export function startHouse(root: HTMLElement) {
   const sunNight = new Color('#7f9fd0')
   const house = createHouse(!coarse)
   scene.add(house.group)
+  await pause()
 
   let width = 0
   let height = 0
@@ -95,6 +100,7 @@ export function startHouse(root: HTMLElement) {
   let last = 0
   let request = 0
   let onScreen = true
+  let compiled = false
   let spin = 0
   let spinSpeed = 0
   let dragging = false
@@ -245,7 +251,7 @@ export function startHouse(root: HTMLElement) {
   }
 
   const wake = () => {
-    if (!request && onScreen && !document.hidden) request = requestAnimationFrame(render)
+    if (!request && compiled && onScreen && !document.hidden) request = requestAnimationFrame(render)
   }
 
   const resize = () => {
@@ -332,5 +338,9 @@ export function startHouse(root: HTMLElement) {
     swatch.append(floorTexture(swatch.dataset.floor!).image as HTMLCanvasElement)
   })
 
+  placeCamera()
+  await renderer.compileAsync(scene, camera)
+  compiled = true
+  wake()
   root.dataset.ready = ''
 }
