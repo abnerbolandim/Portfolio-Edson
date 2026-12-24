@@ -13,7 +13,8 @@ export const views: View[] = [
   { turn: 27, tilt: 24, target: [0.2, 1.9, 0.3], fit: [13.4, 7.6] },
   { turn: 5, tilt: 5, target: [2.1, 1.22, -1.2], fit: [3.9, 2.7] },
   { turn: 3, tilt: 8, target: [2.2, 1.22, -0.6], fit: [2.9, 2] },
-  { turn: 36, tilt: 7, target: [0.1, 1.9, 0.4], fit: [12.4, 7.6] },
+  { turn: 5, tilt: 9, target: [2.2, 1.2, -0.8], fit: [3.3, 2.3] },
+  { turn: 34, tilt: 7, target: [0.1, 1.9, 0.4], fit: [11.8, 7] },
 ]
 
 export function viewAt(step: number): View {

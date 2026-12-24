@@ -51,7 +51,7 @@ const tiles = Array.from({ length: total }, () => Math.floor(next() * 4) * 90)
     --flip: 0deg;
     margin: 1px;
     aspect-ratio: 1;
-    background: url('/azulejo.svg') center / 100% 100%;
+    background: url('/azulejos/curvas.svg') center / 100% 100%;
     transform: perspective(700px) rotateY(var(--flip)) rotate(var(--turn));
     transition: transform 0.7s var(--ease-out);
   }

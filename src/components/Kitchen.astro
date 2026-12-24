@@ -1,0 +1,204 @@
+---
+import WhatsAppIcon from './WhatsAppIcon.astro'
+import { whatsappUrl } from '../data/contact'
+import { stones, tiles } from '../data/kitchen'
+---
+
+<form class="kitchen" autocomplete="off" data-kitchen data-text>
+  <h2>Monte a sua cozinha</h2>
+  <fieldset>
+    <legend>Azulejo</legend>
+    <div class="options">
+      {
+        tiles.map((tile, index) => (
+          <label>
+            <input type="radio" name="azulejo" value={tile.id} data-message={tile.message} checked={index === 0} />
+            <span class="swatch" style={`background-image: url('/azulejos/${tile.id}.svg')`} />
+            {tile.name}
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Bancada</legend>
+    <div class="options">
+      {
+        stones.map((stone, index) => (
+          <label>
+            <input type="radio" name="bancada" value={stone.id} data-message={stone.message} checked={index === 0} />
+            <span class="swatch" data-stone={stone.id} />
+            {stone.name}
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+  <a class="btn" href={whatsappUrl} target="_blank" rel="noopener">
+    <WhatsAppIcon />
+    Pedir esta cozinha
+  </a>
+</form>
+
+<script>
+  import '../scripts/kitchen'
+</script>
+
+<style>
+  .kitchen {
+    width: min(36%, 400px);
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 3.3vw, 3.1rem);
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 24px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  label {
+    position: relative;
+    color: var(--soft);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .swatch {
+    display: block;
+    height: 64px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    background-size: 32px 32px;
+    outline: 3px solid transparent;
+    outline-offset: 3px;
+    overflow: hidden;
+    transition: transform 0.16s var(--ease-out);
+  }
+
+  .swatch :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  label:active .swatch {
+    transform: scale(0.96);
+  }
+
+  label:has(input:checked) {
+    color: var(--lime);
+    font-weight: 700;
+  }
+
+  input:checked + .swatch {
+    outline-color: var(--brick-light);
+  }
+
+  input:focus-visible + .swatch {
+    outline-color: var(--lime);
+  }
+
+  .btn {
+    margin-top: 26px;
+  }
+
+  @media (max-width: 899px) and (min-height: 561px), (max-width: 599px) {
+    .kitchen {
+      width: 100%;
+      max-width: 560px;
+      padding-bottom: 24px;
+    }
+
+    fieldset {
+      margin-top: 14px;
+    }
+
+    .swatch {
+      height: 48px;
+    }
+
+    .btn {
+      width: 100%;
+      margin-top: 18px;
+      justify-content: center;
+    }
+  }
+
+  @media (max-height: 640px) {
+    h2 {
+      font-size: 1.375rem;
+    }
+
+    fieldset {
+      margin-top: 10px;
+    }
+
+    .options {
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .swatch {
+      height: 36px;
+    }
+
+    .btn {
+      min-height: 46px;
+      margin-top: 12px;
+    }
+  }
+
+  @media (max-height: 380px) and (min-width: 600px) {
+    h2 {
+      font-size: 1.125rem;
+    }
+
+    fieldset {
+      margin-top: 6px;
+    }
+
+    legend {
+      font-size: 1rem;
+    }
+
+    .swatch {
+      height: 26px;
+      margin-bottom: 5px;
+    }
+
+    .btn {
+      min-height: 44px;
+      margin-top: 8px;
+    }
+  }
+</style>

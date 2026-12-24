@@ -15,7 +15,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { createHouse, type Build } from './house'
 import { clamp, damp, lerp, range, smooth } from './math'
-import { groundFade } from './textures'
+import { groundFade, stoneTexture } from './textures'
 import { viewAt } from './views'
 
 interface Frame {
@@ -54,7 +54,8 @@ export function startHouse(root: HTMLElement) {
   environment.dispose()
 
   const camera = new PerspectiveCamera(FOV, 1, 1, 90)
-  scene.add(new HemisphereLight('#c4cdd6', '#5b5048', 0.75))
+  const sky = new HemisphereLight('#c4cdd6', '#5b5048', 0.75)
+  scene.add(sky)
   const sun = new DirectionalLight('#ffe2c2', 3.1)
   sun.position.set(9, 9.5, 11)
   sun.castShadow = true
@@ -76,7 +77,7 @@ export function startHouse(root: HTMLElement) {
   ground.receiveShadow = true
   scene.add(ground)
 
-  const house = createHouse(!coarse)
+  const house = createHouse(!coarse, () => wake())
   scene.add(house.group)
 
   let width = 0
@@ -102,20 +103,19 @@ export function startHouse(root: HTMLElement) {
     renderer.setSize(width, height, false)
 
     frames = texts.map((text, index) => {
-      if (index === 0 ? !short : !beside) {
-        const free = Math.max(height - text.offsetHeight - (index === 0 ? 0 : 24), height * 0.3)
+      const below = index === 0 || index === texts.length - 1
+      if (below ? !short : !beside) {
+        const free = Math.max(height - text.offsetHeight - (index === 0 ? 0 : 16), height * 0.3)
         return { x: margin, y: margin, width: width - margin * 2, height: free - margin }
       }
-      const left = (index === 0 ? text.firstElementChild! : text).getBoundingClientRect().right
+      const left = (below ? text.firstElementChild! : text).getBoundingClientRect().right
       return { x: left, y: margin, width: width - left - margin, height: height - margin * 2 }
     })
-    frames.push({ x: margin, y: margin, width: width - margin * 2, height: height - margin * 2 })
 
     const top = root.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top)
     stops = chapters.map((chapter, index) =>
       index === 0 ? 0 : top + chapter.offsetTop + (chapter.offsetHeight - height) * 0.5,
     )
-    stops.push(top + root.offsetHeight - height)
   }
 
   const readScroll = () => {
@@ -141,8 +141,9 @@ export function startHouse(root: HTMLElement) {
       const distance = Math.abs(step - index)
       const shown = calm ? 1 : 1 - smooth(range(distance, 0.3, 0.52))
       text.style.opacity = shown.toFixed(3)
+      text.style.pointerEvents = shown > 0.5 ? '' : 'none'
     })
-    scrim.style.opacity = smooth(range(step, 0.35, 0.8) * (1 - range(step, 4.3, 4.8))).toFixed(3)
+    scrim.style.opacity = smooth(range(step, 0.35, 0.8) * (1 - range(step, 5.3, 5.7))).toFixed(3)
   }
 
   const placeCamera = () => {
@@ -168,6 +169,7 @@ export function startHouse(root: HTMLElement) {
     camera.far = distance + 40
     const centerX = mix('x') + mix('width') / 2
     const centerY = mix('y') + mix('height') / 2
+    scrim.style.setProperty('--edge', `${Math.round(mix('y') + mix('height'))}px`)
     camera.setViewOffset(width, height, width / 2 - centerX, height / 2 - centerY, width, height)
     camera.updateProjectionMatrix()
   }
@@ -189,11 +191,13 @@ export function startHouse(root: HTMLElement) {
       build.tiles = Math.min(build.tiles, range(intro, 0.5, 0.9))
       build.finish = Math.min(build.finish, range(intro, 0.6, 1))
     }
+    const swapping = house.swapTiles(delta)
     if (house.update(build)) renderer.shadowMap.needsUpdate = true
+    house.glow(0)
     placeCamera()
     paintText()
     renderer.render(scene, camera)
-    if (step !== goal || sway !== swayGoal || intro < 1) wake()
+    if (step !== goal || sway !== swayGoal || intro < 1 || swapping) wake()
     else last = 0
   }
 
@@ -231,5 +235,16 @@ export function startHouse(root: HTMLElement) {
       { passive: true },
     )
   }
+
+  root.addEventListener('change', (event) => {
+    const { name, value } = event.target as HTMLInputElement
+    if (name === 'azulejo') house.setTile(value, calm)
+    if (name === 'bancada') house.setStone(value)
+    wake()
+  })
+  root.querySelectorAll<HTMLElement>('[data-stone]').forEach((swatch) => {
+    swatch.append(stoneTexture(swatch.dataset.stone!).image as HTMLCanvasElement)
+  })
+
   root.dataset.ready = ''
 }

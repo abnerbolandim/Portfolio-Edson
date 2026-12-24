@@ -1,4 +1,5 @@
 ---
+import Kitchen from './Kitchen.astro'
 import WhatsAppIcon from './WhatsAppIcon.astro'
 import { whatsappUrl } from '../data/contact'
 import { services } from '../data/services'
@@ -43,6 +44,20 @@ import { services } from '../data/services'
         </div>
       ))
     }
+    <div class="chapter kit" data-chapter>
+      <div class="pin">
+        <div class="wrap">
+          <Kitchen />
+        </div>
+      </div>
+    </div>
+    <div class="chapter finale" data-chapter>
+      <div class="pin">
+        <div class="wrap" data-text>
+          <h2>A casa está pronta</h2>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -50,6 +65,11 @@ import { services } from '../data/services'
   <style>
     .still {
       display: block !important;
+    }
+
+    .kit,
+    .finale {
+      display: none;
     }
   </style>
 </noscript>
@@ -62,6 +82,11 @@ import { services } from '../data/services'
   .obra {
     --view: calc(100svh - var(--header));
     display: grid;
+  }
+
+  .obra[data-still] .kit,
+  .obra[data-still] .finale {
+    display: none;
   }
 
   .stage,
@@ -170,8 +195,20 @@ import { services } from '../data/services'
     scroll-margin-top: -30svh;
   }
 
-  .chapter:last-child {
-    height: 230svh;
+  .kit {
+    height: 200svh;
+  }
+
+  .finale .pin {
+    align-items: flex-end;
+  }
+
+  .finale .wrap {
+    padding-bottom: clamp(28px, 5svh, 56px);
+  }
+
+  .finale h2 {
+    font-size: clamp(1.75rem, 4.6vw, 4rem);
   }
 
   .pin {
@@ -191,15 +228,16 @@ import { services } from '../data/services'
     overflow-wrap: break-word;
   }
 
-  .chapter-text p {
-    margin-top: 20px;
+  .chapter-text p,
+  .finale p {
+    margin-top: 16px;
     color: var(--soft);
     font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
   }
 
   @media (max-width: 899px) and (min-height: 561px), (max-width: 599px) {
     .scrim {
-      background: linear-gradient(0deg, var(--graphite) 24%, rgb(36 39 43 / 0.8) 36%, transparent 52%);
+      background: linear-gradient(180deg, transparent calc(var(--edge, 50%) - 70px), rgb(36 39 43 / 0.85) calc(var(--edge, 50%) - 8px), var(--graphite) calc(var(--edge, 50%) + 24px));
     }
 
     .pin {
@@ -218,6 +256,10 @@ import { services } from '../data/services'
   }
 
   @media (max-width: 599px) {
+    .finale p {
+      padding-right: 76px;
+    }
+
     h1 {
       font-size: clamp(1.75rem, 10vw, 2.75rem);
     }
@@ -264,8 +306,18 @@ import { services } from '../data/services'
       padding-bottom: 0;
     }
 
-    .hero-text > * {
+    .hero-text > *,
+    .finale h2,
+    .finale p {
       width: 47%;
+    }
+
+    .finale .pin {
+      align-items: center;
+    }
+
+    .finale h2 {
+      font-size: clamp(1.5rem, 3.7vw, 2.75rem);
     }
 
     .actions .btn {

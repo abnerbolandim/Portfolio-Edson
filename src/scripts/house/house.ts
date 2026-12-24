@@ -13,11 +13,12 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
+  type Texture,
 } from 'three'
 import { Layer, type Piece } from './layer'
-import { clayTile, hollowBlock, layWall, wallSkin, type Opening } from './shapes'
-import { azulejoTexture, graniteTexture, marbleTexture } from './textures'
-import { createRandom, range } from './math'
+import { clayTile, hollowBlock, layWall, slab, wallSkin, type Opening } from './shapes'
+import { azulejoTexture, stoneTexture } from './textures'
+import { clamp, createRandom, range } from './math'
 
 export interface Build {
   walls: number
@@ -52,7 +53,7 @@ const toPieces = (boxes: Box[]): Piece[] =>
 const paint = (color: string, roughness = 0.85, metalness = 0) =>
   new MeshStandardMaterial({ color, roughness, metalness })
 
-export function createHouse(detailed: boolean) {
+export function createHouse(detailed: boolean, onReady: () => void) {
   const group = new Group()
   const random = createRandom(42)
   const box = new BoxGeometry(1, 1, 1)
@@ -286,6 +287,7 @@ export function createHouse(detailed: boolean) {
     [wallSkin(outline, frontGaps, 0.07), (mesh) => mesh.position.set(0, 0, FRONT)],
     [wallSkin(outline, frontGaps, 0.02), (mesh) => mesh.position.set(0, 0, FRONT - THICK - 0.02)],
     [wallSkin(outline, [], 0.02), (mesh) => mesh.position.set(0, 0, BACK + THICK)],
+    [wallSkin(outline, [], 0.04), (mesh) => mesh.position.set(0, 0, BACK - 0.04)],
     [
       wallSkin([[BACK, 0], [FRONT + 0.06, 0], [FRONT + 0.06, TALL], [BACK, TALL]], [], 0.03),
       (mesh) => {
@@ -408,10 +410,26 @@ export function createHouse(detailed: boolean) {
       })
     }
   }
-  const azulejo = new MeshStandardMaterial({ map: azulejoTexture(), roughness: 0.22, metalness: 0.02 })
+  const azulejo = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.22, metalness: 0.02 })
+  let laid = 1
+  let direction = 0
+  let nextTile: Texture | undefined
   add(new Layer(new BoxGeometry(0.282, 0.282, 0.02), azulejo, wall, { from: [0, 0, 1.1] }), (build) =>
-    range(build.tiles, 0.32, 1),
+    Math.min(range(build.tiles, 0.32, 1), laid),
   )
+  const useTile = (texture: Texture) => {
+    azulejo.map = texture
+    azulejo.needsUpdate = true
+  }
+  const tileTextures = new Map<string, Promise<Texture>>()
+  const loadTile = (id: string) => {
+    if (!tileTextures.has(id)) tileTextures.set(id, azulejoTexture(id))
+    return tileTextures.get(id)!
+  }
+  loadTile('curvas').then((texture) => {
+    if (!azulejo.map) useTile(texture)
+    onReady()
+  })
 
   const cabinet = paint('#30343a', 0.55)
   boxes(
@@ -423,20 +441,16 @@ export function createHouse(detailed: boolean) {
     (build) => range(build.finish, 0, 0.24),
     true,
   )
-  const granite = new MeshStandardMaterial({ map: graniteTexture(), roughness: 0.18, metalness: 0.05 })
-  boxes(granite, [[2.2, 0.89, -2.08, 3.36, 0.05, 0.66]], (build) => range(build.finish, 0.2, 0.42), false, 1)
-  const marble = new MeshStandardMaterial({ map: marbleTexture(), roughness: 0.14, metalness: 0.02 })
-  boxes(
-    marble,
-    [
-      [2.2, 0.89, -0.5, 2.3, 0.06, 0.95],
-      [1.06, 0.44, -0.5, 0.06, 0.88, 0.95],
-      [3.34, 0.44, -0.5, 0.06, 0.88, 0.95],
-    ],
-    (build) => range(build.finish, 0.28, 0.52),
-    false,
-    1,
-  )
+  const slabs = (material: Material, geometry: BufferGeometry, at: [number, number, number], start: number) =>
+    add(new Layer(geometry, material, [{ position: at, delay: 0 }], { span: 1 }), (build) =>
+      range(build.finish, start, start + 0.22),
+    )
+  const granite = new MeshStandardMaterial({ map: stoneTexture('cinza'), roughness: 0.2, metalness: 0.05 })
+  slabs(granite, slab(3.36, 0.05, 0.66), [2.2, 0.89, -2.08], 0.2)
+  const stone = new MeshStandardMaterial({ map: stoneTexture('marmore'), roughness: 0.14, metalness: 0.02 })
+  slabs(stone, slab(2.3, 0.06, 0.95), [2.2, 0.89, -0.5], 0.3)
+  slabs(stone, slab(0.06, 0.88, 0.95), [1.06, 0.44, -0.5], 0.3)
+  slabs(stone, slab(0.06, 0.88, 0.95), [3.34, 0.44, -0.5], 0.3)
 
   const chrome = paint('#d4d8dc', 0.16, 1)
   const ceramic = paint('#f4f4f2', 0.15)
@@ -476,18 +490,16 @@ export function createHouse(detailed: boolean) {
   const lights = [
     new PointLight('#ffbe78', 0, 9, 1.6),
     new PointLight('#ffb870', 0, 7, 1.6),
+    new PointLight('#ffc88c', 0, 7, 1.8),
   ]
   lights[0].position.set(2.2, 1.75, 0.3)
   lights[1].position.set(-2.4, 1.9, 0)
+  lights[2].position.set(2.05, 2.2, FRONT + 0.9)
   group.add(...lights)
-  let glowing = -1
+  let power = 0
   steps.push((build) => {
-    const power = Math.max(range(build.finish, 0.7, 1), range(build.tiles, 0, 0.4) * 0.45)
-    if (power === glowing) return false
-    glowing = power
-    lights[0].intensity = power * 16
-    lights[1].intensity = power * 14
-    return true
+    power = Math.max(range(build.finish, 0.7, 1), range(build.tiles, 0, 0.4) * 0.45)
+    return false
   })
 
   return {
@@ -496,6 +508,33 @@ export function createHouse(detailed: boolean) {
       let changed = false
       for (const run of steps) changed = run(build) || changed
       return changed
+    },
+    glow(night: number) {
+      lights[0].intensity = power * (16 + night * 6)
+      lights[1].intensity = power * (14 + night * 10)
+      lights[2].intensity = power * night * 9
+    },
+    setStone(id: string) {
+      stone.map?.dispose()
+      stone.map = stoneTexture(id)
+      stone.needsUpdate = true
+    },
+    async setTile(id: string, instant: boolean) {
+      nextTile = await loadTile(id)
+      if (instant) useTile(nextTile)
+      else direction = -1
+      onReady()
+    },
+    swapTiles(delta: number) {
+      if (!direction) return false
+      laid = clamp(laid + direction * delta * (direction < 0 ? 2.4 : 1))
+      if (laid === 0 && nextTile) {
+        useTile(nextTile)
+        direction = 1
+      } else if (laid === 1 && direction > 0) {
+        direction = 0
+      }
+      return true
     },
   }
 }

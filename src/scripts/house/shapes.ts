@@ -1,4 +1,4 @@
-import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape } from 'three'
+import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape } from 'three'
 import type { Piece } from './layer'
 
 export interface Opening {
@@ -86,6 +86,17 @@ export function hollowBlock(length: number, tall: number, thick: number) {
   const geometry = new ExtrudeGeometry(shape, { depth: length - joint, bevelEnabled: false })
   geometry.translate(0, 0, -(length - joint) / 2)
   geometry.rotateY(Math.PI / 2)
+  return geometry
+}
+
+export function slab(width: number, height: number, depth: number) {
+  const geometry = new BoxGeometry(width, height, depth)
+  const uv = geometry.attributes.uv
+  const faces = [[depth, height], [depth, height], [width, depth], [width, depth], [width, height], [width, height]]
+  for (let index = 0; index < uv.count; index++) {
+    const [u, v] = faces[Math.floor(index / 4)]
+    uv.setXY(index, uv.getX(index) * u, uv.getY(index) * v)
+  }
   return geometry
 }
 
