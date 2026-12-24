@@ -1,9 +1,12 @@
 import {
   BoxGeometry,
+  Color,
   CylinderGeometry,
   DoubleSide,
   Group,
+  InstancedMesh,
   LatheGeometry,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -15,13 +18,15 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
+  type Object3D,
+  type Raycaster,
   type Texture,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Layer, type Piece } from './layer'
 import { clayTile, hollowBlock, layWall, slab, wallSkin, type Opening } from './shapes'
 import { azulejoTexture, floorTexture, stoneTexture } from './textures'
-import { clamp, createRandom, range } from './math'
+import { clamp, createRandom, damp, range } from './math'
 
 export interface Build {
   walls: number
@@ -62,8 +67,11 @@ export function createHouse(detailed: boolean) {
   const box = new BoxGeometry(1, 1, 1)
   const steps: ((build: Build) => boolean)[] = []
 
+  const layers = new Map<Object3D, Layer>()
+
   const add = (layer: Layer, progress: (build: Build) => number) => {
     group.add(layer.mesh)
+    layers.set(layer.mesh, layer)
     steps.push((build) => layer.update(progress(build)))
     return layer
   }
@@ -351,13 +359,17 @@ export function createHouse(detailed: boolean) {
     false,
     1,
   )
-  boxes(
-    paint('#6a4a36', 0.6),
-    [[-0.5, 1.08, FRONT - 0.05, 0.78, 2.14, 0.06]],
-    (build) => range(build.structure, 0.92, 1),
-    false,
-    1,
-  )
+  const hinged = (build: Build) => range(build.structure, 0.92, 1)
+  const door = [
+    boxes(paint('#6a4a36', 0.6), [[0.39, 1.08, 0, 0.78, 2.14, 0.06]], hinged, false, 1),
+    boxes(paint('#c9ccce', 0.25, 0.9), [[0.69, 1.04, 0.05, 0.03, 0.24, 0.05]], hinged, false, 1),
+  ].map(({ mesh }) => {
+    mesh.position.set(-0.89, 0, FRONT - 0.05)
+    return mesh
+  })
+  let doorTurn = 0
+  let doorGoal = 0
+  let doorMoved = false
   const glass = new MeshStandardMaterial({
     color: '#a9c2d4',
     roughness: 0.05,
@@ -498,7 +510,7 @@ export function createHouse(detailed: boolean) {
       ),
       (build) => range(build.finish, 0.55, 0.78),
     )
-  lamps(shade, shadeMaterial, 1.98)
+  const kitchenLamps = lamps(shade, shadeMaterial, 1.98)
   lamps(cord, frame, 2.42)
   const glow = new MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false })
   const bulbs = lamps(new SphereGeometry(0.055, 20, 14), glow, 1.92)
@@ -616,8 +628,10 @@ export function createHouse(detailed: boolean) {
   furnish(new BoxGeometry(0.44, 0.46, 0.4), cabinet, [-3.7, 0.26, -2.16], 0.4)
   furnish(slab(0.48, 0.05, 0.44), stone, [-3.7, 0.515, -2.16], 0.5)
   furnish(cord, frame, [-3.7, 2.42, -2.1], 0.55)
-  furnish(shade, shadeMaterial, [-3.7, 1.98, -2.1], 0.58)
-  furnish(new SphereGeometry(0.055, 20, 14), glow, [-3.7, 1.92, -2.1], 0.6).mesh.castShadow = false
+  const bedroomGlow = glow.clone()
+  const bedroomLamp = furnish(shade, shadeMaterial, [-3.7, 1.98, -2.1], 0.58)
+  const bedroomBulb = furnish(new SphereGeometry(0.055, 20, 14), bedroomGlow, [-3.7, 1.92, -2.1], 0.6)
+  bedroomBulb.mesh.castShadow = false
 
   furnish(slab(1.36, 0.06, 0.5), stone, [-0.72, 0.78, -2.12], 0.45)
   furnish(new BoxGeometry(1.26, 0.18, 0.42), cabinet, [-0.72, 0.66, -2.15], 0.4)
@@ -717,6 +731,15 @@ export function createHouse(detailed: boolean) {
   lights[2].position.set(2.05, 2.2, FRONT + 0.9)
   lights[3].position.set(outside + 0.6, 1.2, 1)
   group.add(...lights)
+  const rooms = [
+    { meshes: [kitchenLamps.mesh, bulbs.mesh] as Object3D[], bulb: glow, level: 1, goal: 1 },
+    { meshes: [bedroomLamp.mesh, bedroomBulb.mesh] as Object3D[], bulb: bedroomGlow, level: 1, goal: 1 },
+  ]
+  const lit = new Color('#ffd9a0')
+  const unlit = new Color('#5c5249')
+  const touchPoint = new Vector3()
+  const touchNormal = new Vector3()
+  const pieceMatrix = new Matrix4()
   let power = 0
   steps.push((build) => {
     power = Math.max(range(build.finish, 0.7, 1), range(build.tiles, 0, 0.4) * 0.45)
@@ -726,15 +749,57 @@ export function createHouse(detailed: boolean) {
   return {
     group,
     update(build: Build) {
-      let changed = false
+      let changed = doorMoved
+      doorMoved = false
       for (const run of steps) changed = run(build) || changed
       return changed
     },
     glow(night: number) {
-      lights[0].intensity = power * (16 + night * 6)
-      lights[1].intensity = power * (14 + night * 10)
+      lights[0].intensity = power * (16 + night * 6) * rooms[0].level
+      lights[1].intensity = power * (14 + night * 10) * rooms[1].level
       lights[2].intensity = power * night * 9
       lights[3].intensity = range(grill, 0.8, 1) * (3 + night * 5)
+    },
+    touch(ray: Raycaster) {
+      const targets = group.children.filter((child) => child.visible && child !== panes.mesh && child !== showerGlass.mesh)
+      targets.forEach((child) => {
+        if (child instanceof InstancedMesh) child.boundingSphere = null
+      })
+      const hit = ray
+        .intersectObjects(targets, false)
+        .find(({ object, point }) => (object as Mesh).material !== plaster || point.y < plasterLine.constant)
+      if (!hit) return false
+      if (door.includes(hit.object as InstancedMesh)) {
+        doorGoal = doorGoal ? 0 : 1.75
+        return true
+      }
+      const room = rooms.find(({ meshes }) => meshes.includes(hit.object))
+      if (room) room.goal = room.goal ? 0 : 1
+      const layer = layers.get(hit.object)
+      if (!layer) return Boolean(room)
+      touchPoint.copy(hit.point)
+      group.worldToLocal(touchPoint)
+      layer.mesh.getMatrixAt(hit.instanceId!, pieceMatrix)
+      touchNormal.copy(hit.face!.normal).transformDirection(pieceMatrix)
+      layer.touch(touchPoint, touchNormal)
+      return true
+    },
+    animate(delta: number, instant: boolean) {
+      let moving = false
+      layers.forEach((layer) => (moving = layer.advance(delta) || moving))
+      if (doorTurn !== doorGoal) {
+        doorTurn = instant || Math.abs(doorGoal - doorTurn) < 0.004 ? doorGoal : damp(doorTurn, doorGoal, 5, delta)
+        door.forEach((mesh) => (mesh.rotation.y = doorTurn))
+        doorMoved = true
+        moving = true
+      }
+      for (const room of rooms) {
+        if (room.level === room.goal) continue
+        room.level = instant || Math.abs(room.goal - room.level) < 0.01 ? room.goal : damp(room.level, room.goal, 14, delta)
+        room.bulb.color.lerpColors(unlit, lit, room.level)
+        moving = true
+      }
+      return moving
     },
     setStone(id: string) {
       stone.map?.dispose()

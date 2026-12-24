@@ -10,7 +10,10 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
+  Raycaster,
   Scene,
+  Vector2,
+  Vector3,
   WebGLRenderer,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -105,6 +108,8 @@ export async function startHouse(root: HTMLElement) {
   let spinSpeed = 0
   let dragging = false
   let turned = 0
+  let night = 1
+  let nightGoal = 1
   let room = 'cozinha'
   let roomStart = rooms.cozinha
   let roomView = rooms.cozinha
@@ -207,12 +212,12 @@ export async function startHouse(root: HTMLElement) {
   }
 
   const placeLight = () => {
-    const night = smooth(range(step, 5.25, 5.95))
-    sun.intensity = lerp(3.1, 0.85, night)
-    sun.color.lerpColors(sunDay, sunNight, night)
-    sky.intensity = lerp(0.75, 0.22, night)
-    scene.environmentIntensity = lerp(0.32, 0.1, night)
-    house.glow(night)
+    const dark = smooth(range(step, 5.25, 5.95)) * night
+    sun.intensity = lerp(3.1, 0.85, dark)
+    sun.color.lerpColors(sunDay, sunNight, dark)
+    sky.intensity = lerp(0.75, 0.22, dark)
+    scene.environmentIntensity = lerp(0.32, 0.1, dark)
+    house.glow(dark)
   }
 
   const render = (time: number) => {
@@ -241,13 +246,15 @@ export async function startHouse(root: HTMLElement) {
       roomTime = calm ? 1 : Math.min(roomTime + delta / 1.3, 1)
       roomView = blend(roomStart, rooms[room], smooth(roomTime))
     }
+    const touching = house.animate(delta, calm)
+    if (night !== nightGoal) night = calm || Math.abs(night - nightGoal) < 0.004 ? nightGoal : damp(night, nightGoal, 4, delta)
     if (house.update(build)) renderer.shadowMap.needsUpdate = true
     placeHouse(delta)
     placeLight()
     placeCamera()
     paintText()
     renderer.render(scene, camera)
-    if (step !== goal || sway !== swayGoal || intro < 1 || swapping || growing || roomTime < 1 || spinSpeed) wake()
+    if (step !== goal || sway !== swayGoal || intro < 1 || swapping || growing || touching || night !== nightGoal || roomTime < 1 || spinSpeed) wake()
     else last = 0
   }
 
@@ -288,6 +295,20 @@ export async function startHouse(root: HTMLElement) {
     )
   }
 
+  const ray = new Raycaster()
+  const pointer = new Vector2()
+  const forward = new Vector3()
+  const touchHouse = (event: PointerEvent) => {
+    const box = canvas.getBoundingClientRect()
+    pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2)
+    ray.setFromCamera(pointer, camera)
+    ray.near = camera.near / ray.ray.direction.dot(camera.getWorldDirection(forward))
+    if (house.touch(ray)) wake()
+  }
+
+  let startX = 0
+  let startY = 0
+  let startTime = 0
   let grabX = 0
   let grabTime = 0
   const release = () => {
@@ -297,8 +318,12 @@ export async function startHouse(root: HTMLElement) {
     wake()
   }
   root.addEventListener('pointerdown', (event) => {
-    const free = step < 2.3 || step > 5.6
-    if (!free || event.button || (event.target as Element).closest('a, button, label, h1, h2, p')) return
+    startTime = 0
+    if (event.button || (event.target as Element).closest('a, button, label, h1, h2, p')) return
+    startX = event.clientX
+    startY = event.clientY
+    startTime = performance.now()
+    if (step >= 2.3 && step <= 5.6) return
     dragging = true
     spinSpeed = 0
     grabX = event.clientX
@@ -316,8 +341,20 @@ export async function startHouse(root: HTMLElement) {
     grabTime = now
     wake()
   })
-  root.addEventListener('pointerup', release)
+  root.addEventListener('pointerup', (event) => {
+    const still = Math.hypot(event.clientX - startX, event.clientY - startY) < 8
+    if (startTime && still && performance.now() - startTime < 500) touchHouse(event)
+    startTime = 0
+    release()
+  })
   root.addEventListener('pointercancel', release)
+
+  const switchLight = root.querySelector<HTMLButtonElement>('[data-light]')!
+  switchLight.addEventListener('click', () => {
+    nightGoal = nightGoal ? 0 : 1
+    switchLight.textContent = nightGoal ? 'Ver de dia' : 'Ver de noite'
+    wake()
+  })
 
   const choice = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value
   root.addEventListener('change', (event) => {
