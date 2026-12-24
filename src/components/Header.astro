@@ -1,81 +1,157 @@
 ---
 import WhatsAppIcon from './WhatsAppIcon.astro'
-import { whatsappUrl } from '../data/contact'
-
-const links = [
-  { href: '#servicos', label: 'Serviços' },
-  { href: '#como-funciona', label: 'Como funciona' },
-  { href: '#sobre', label: 'Sobre' },
-  { href: '#contato', label: 'Contato' },
-]
+import { links, whatsappUrl } from '../data/contact'
 ---
 
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a href="#inicio" class="brand" aria-label="Edson Bolandim, início">
+    <a href="/#inicio" class="brand" aria-label="Edson Bolandim, início">
       <img src="/logo.svg" alt="" width="185" height="50" />
     </a>
-    <nav class="nav" aria-label="Principal">
+    <button class="menu-button" type="button" popovertarget="menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"></path></svg>
+    </button>
+    <nav class="nav" id="menu" popover aria-label="Principal">
       {links.map((link) => <a href={link.href}>{link.label}</a>)}
     </nav>
     <a class="btn btn-small" href={whatsappUrl} target="_blank" rel="noopener">
       <WhatsAppIcon />
-      <span>Orçamento</span>
+      Pedir orçamento
     </a>
   </div>
 </header>
+
+<script>
+  const menu = document.getElementById('menu')
+  menu?.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a') && menu.matches(':popover-open')) menu.hidePopover()
+  })
+</script>
 
 <style>
   .topbar {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgb(20 19 18 / 0.82);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--line);
+    background: var(--graphite);
   }
 
   .topbar-inner {
     display: flex;
     align-items: center;
-    gap: 24px;
-    height: 72px;
+    gap: 28px;
+    height: var(--header);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   .brand img {
     width: auto;
-    height: 40px;
+    height: 42px;
   }
 
   .nav {
+    position: static;
     display: flex;
-    gap: 28px;
-    margin-left: auto;
+    gap: 8px;
+    width: auto;
+    height: auto;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
   }
 
   .nav a {
-    color: var(--muted);
-    font-size: 15px;
+    padding: 10px 12px;
     font-weight: 600;
     text-decoration: none;
-    transition: color 0.2s ease;
   }
 
-  .nav a:hover {
-    color: var(--text);
+  .menu-button {
+    display: none;
   }
 
-  @media (max-width: 760px) {
+  @media (hover: hover) and (pointer: fine) {
+    .nav a:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 6px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .topbar-inner {
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-small {
+      margin-left: auto;
+    }
+
+    .menu-button {
+      display: grid;
+      place-items: center;
+      order: 3;
+      width: 48px;
+      height: 48px;
+      margin-right: -12px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--lime);
+      cursor: pointer;
+    }
+
+    .menu-button svg {
+      width: 28px;
+      height: 28px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+    }
+
     .nav {
       display: none;
     }
 
-    .topbar-inner {
-      justify-content: space-between;
+    .nav:popover-open {
+      position: fixed;
+      inset: var(--header) 0 auto;
+      display: grid;
+      gap: 0;
+      width: 100%;
+      padding: 8px 20px 28px;
+      background: var(--graphite);
+      box-shadow: 0 24px 40px rgb(10 11 13 / 0.5);
+    }
+
+    .nav:popover-open a {
+      padding: 14px 0;
+      font-family: var(--display);
+      font-size: 1.5rem;
+      font-weight: 400;
+      line-height: 1.2;
+    }
+
+    .nav::backdrop {
+      background: rgb(10 11 13 / 0.45);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .btn-small {
+      display: none;
     }
 
     .brand img {
-      height: 34px;
+      height: 38px;
     }
   }
 </style>

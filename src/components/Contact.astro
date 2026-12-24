@@ -1,0 +1,78 @@
+---
+import WhatsAppIcon from './WhatsAppIcon.astro'
+import { citiesText, phone, phoneUrl, whatsappUrl } from '../data/contact'
+
+let seed = 31
+const next = () => {
+  seed = (seed * 16807) % 2147483647
+  return seed / 2147483647
+}
+const tones = ['#b0431b', '#a93f19', '#b5461d', '#a53c17', '#ad411a']
+const bricks = Array.from({ length: 8 }, (_, row) =>
+  Array.from({ length: 7 }, (_, column) => {
+    const x = column * 120 - (row % 2 ? 60 : 0)
+    return { x, y: row * 44, wrap: x < 0 || x + 120 > 720, tone: tones[Math.floor(next() * tones.length)] }
+  }),
+)
+bricks.forEach((row) => {
+  if (row[0].x < 0) row[6].tone = row[0].tone
+})
+const rects = bricks
+  .flat()
+  .map(({ x, y, tone }) => `<rect x="${x + 2}" y="${y + 2}" width="116" height="40" fill="${tone}"/>`)
+  .join('')
+const wall = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="352" viewBox="0 0 720 352"><path fill="#983612" d="M0 0h720v352H0z"/>${rects}</svg>`
+const background = `background-image: url("data:image/svg+xml,${encodeURIComponent(wall)}")`
+---
+
+<section class="contact" id="contato" style={background}>
+  <div class="wrap">
+    <h2>Vamos começar a sua obra?</h2>
+    <p>Me chame no WhatsApp e conte o que você precisa. Atendo {citiesText}.</p>
+    <a class="phone" href={phoneUrl}>{phone}</a>
+    <a class="btn btn-dark" href={whatsappUrl} target="_blank" rel="noopener">
+      <WhatsAppIcon />
+      Pedir orçamento
+    </a>
+  </div>
+</section>
+
+<style>
+  .contact {
+    padding: clamp(80px, 12vw, 160px) 0;
+    background-color: var(--brick);
+    background-position: 50% 0;
+    color: #fff;
+  }
+
+  h2 {
+    max-width: 16ch;
+  }
+
+  p {
+    max-width: 52ch;
+    margin-top: 24px;
+    font-size: clamp(1.125rem, 1.7vw, 1.375rem);
+  }
+
+  .phone {
+    display: block;
+    width: fit-content;
+    margin: clamp(32px, 5vw, 64px) 0 clamp(28px, 4vw, 48px) -0.03em;
+    padding: 8px 0;
+    font-family: var(--display);
+    font-size: clamp(1.8rem, 9vw, 8rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .phone:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 0.06em;
+      text-underline-offset: 0.12em;
+    }
+  }
+</style>

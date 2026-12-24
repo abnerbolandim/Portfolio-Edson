@@ -1,0 +1,501 @@
+import {
+  BoxGeometry,
+  CylinderGeometry,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Plane,
+  PointLight,
+  SphereGeometry,
+  TorusGeometry,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+} from 'three'
+import { Layer, type Piece } from './layer'
+import { clayTile, hollowBlock, layWall, wallSkin, type Opening } from './shapes'
+import { azulejoTexture, graniteTexture, marbleTexture } from './textures'
+import { createRandom, range } from './math'
+
+export interface Build {
+  walls: number
+  structure: number
+  tiles: number
+  finish: number
+}
+
+const LEFT = -4.2
+const RIGHT = 4.2
+const FRONT = 2.6
+const BACK = -2.6
+const TALL = 2.8
+const THICK = 0.16
+const EAVE = TALL + 0.18
+const RIDGE = 1.5
+
+const windowGap: Opening = { from: -3.4, to: -1.8, bottom: 1, top: 2.2 }
+const doorGap: Opening = { from: -0.95, to: -0.05, bottom: 0, top: 2.2 }
+const wideGap: Opening = { from: 0.5, to: 3.7, bottom: 0, top: 2.4 }
+const frontGaps = [windowGap, doorGap, wideGap]
+
+type Box = [x: number, y: number, z: number, width: number, height: number, depth: number, delay?: number]
+
+const toPieces = (boxes: Box[]): Piece[] =>
+  boxes.map(([x, y, z, width, height, depth, delay = 0]) => ({
+    position: [x, y, z],
+    scale: [width, height, depth],
+    delay,
+  }))
+
+const paint = (color: string, roughness = 0.85, metalness = 0) =>
+  new MeshStandardMaterial({ color, roughness, metalness })
+
+export function createHouse(detailed: boolean) {
+  const group = new Group()
+  const random = createRandom(42)
+  const box = new BoxGeometry(1, 1, 1)
+  const steps: ((build: Build) => boolean)[] = []
+
+  const add = (layer: Layer, progress: (build: Build) => number) => {
+    group.add(layer.mesh)
+    steps.push((build) => layer.update(progress(build)))
+    return layer
+  }
+
+  const boxes = (material: Material, list: Box[], progress: (build: Build) => number, grow = false, span = 0.5) =>
+    add(new Layer(box, material, toPieces(list), { grow, span }), progress)
+
+  const concrete = paint('#9c9d9b', 0.92)
+  const base = new Mesh(new BoxGeometry(RIGHT - LEFT + 0.5, 0.24, FRONT - BACK + 0.5), concrete)
+  base.position.y = -0.12
+  base.receiveShadow = true
+  base.castShadow = true
+  const porch = new Mesh(new BoxGeometry(4.4, 0.2, 1.7), concrete)
+  porch.position.set(2.1, -0.14, FRONT + 1)
+  porch.receiveShadow = true
+  porch.castShadow = true
+  group.add(base, porch)
+
+  const block: [number, number, number] = [0.42, 0.2, THICK]
+  const blockGeometry = detailed ? hollowBlock(...block) : new BoxGeometry(0.408, 0.188, THICK)
+  const blockTones = ['#a5644a', '#9d5c43', '#ad6e54', '#96553d', '#a76850']
+  const clay = new MeshStandardMaterial({ roughness: 0.9 })
+  const sideFrom = BACK + THICK
+  const sideTo = FRONT - THICK
+  const blocks = [
+    ...layWall({
+      from: LEFT,
+      to: RIGHT,
+      height: TALL,
+      brick: block,
+      openings: frontGaps,
+      place: (along, up) => [along, up, FRONT - THICK / 2],
+    }),
+    ...layWall({
+      from: LEFT,
+      to: RIGHT,
+      height: TALL,
+      brick: block,
+      place: (along, up) => [along, up, BACK + THICK / 2],
+    }),
+    ...layWall({
+      from: sideFrom,
+      to: sideTo,
+      height: TALL,
+      brick: block,
+      turn: Math.PI / 2,
+      place: (along, up) => [LEFT + THICK / 2, up, along],
+    }),
+  ]
+  add(new Layer(blockGeometry, clay, blocks, { tones: blockTones, span: 0.12 }), (build) => build.walls)
+
+  const slope = (up: number): [number, number] => {
+    const over = Math.max(0, up - EAVE)
+    const half = (FRONT - 0.02) * (1 - over / RIDGE)
+    return [-half, half]
+  }
+  const brick: [number, number, number] = [0.25, 0.085, THICK]
+  const brickGeometry = new BoxGeometry(0.238, 0.073, THICK)
+  const brickTones = ['#8a4734', '#96523d', '#7a3c2b', '#a05f49', '#865044', '#70392b']
+  const gables = [RIGHT - THICK / 2, LEFT + THICK / 2].flatMap((x, side) =>
+    layWall({
+      from: BACK,
+      to: FRONT,
+      height: EAVE + RIDGE,
+      brick,
+      turn: Math.PI / 2,
+      limit: slope,
+      place: (along, up) => [x, up, along],
+    }).filter((piece) => side === 0 || piece.position[1] > TALL),
+  )
+  add(new Layer(brickGeometry, clay, gables, { tones: brickTones, span: 0.12, seed: 19 }), (build) =>
+    build.walls,
+  )
+
+  const spare: Piece[] = []
+  for (let level = 0; level < 5; level++) {
+    for (let column = 0; column < 3; column++) {
+      for (let row = 0; row < 5; row++) {
+        spare.push({
+          position: [-3.5 + column * 0.47, -0.14 + level * 0.2, FRONT + 1.05 + row * 0.18],
+          rotation: [0, (random() - 0.5) * 0.08, 0],
+          delay: (4 - level) / 5 + random() * 0.15,
+        })
+      }
+    }
+  }
+  add(
+    new Layer(hollowBlock(...block), clay, spare, { tones: blockTones, from: [0, 0.8, 0], span: 0.12 }),
+    (build) => range(build.walls, 0, 0.12) * (1 - range(build.walls, 0.55, 1)),
+  )
+
+  boxes(
+    concrete,
+    [
+      [0.1, 1.2, FRONT + 1.55, 0.17, 2.52, 0.17, 0],
+      [4.0, 1.2, FRONT + 1.55, 0.17, 2.52, 0.17, 0.2],
+      [0, TALL + 0.09, FRONT - THICK / 2, 8.4, 0.18, THICK + 0.05, 0.5],
+      [0, TALL + 0.09, BACK + THICK / 2, 8.4, 0.18, THICK, 0.6],
+      [LEFT + THICK / 2, TALL + 0.09, 0, THICK + 0.05, 0.18, 5.2, 0.7],
+      [2.05, 2.55, FRONT + 0.85, 4.4, 0.17, 1.7, 1],
+    ],
+    (build) => range(build.structure, 0, 0.24),
+  )
+
+  const pipe = new CylinderGeometry(0.03, 0.03, 1, 10)
+  const face = FRONT + 0.035
+  const pipes: Piece[] = [
+    { position: [-1.4, 1.4, face], scale: [1, 2.8, 1], delay: 0 },
+    { position: [-2.4, 0.5, face], scale: [1, 2, 1], rotation: [0, 0, Math.PI / 2], delay: 0.5 },
+    { position: [-3.4, 0.36, face], scale: [1, 0.28, 1], delay: 0.9 },
+    { position: [-1.18, 0.9, face], scale: [1, 0.44, 1], rotation: [0, 0, Math.PI / 2], delay: 1 },
+  ]
+  add(
+    new Layer(pipe, paint('#6d4a35', 0.45), pipes, { from: [0, 0, 0.7], span: 0.5 }),
+    (build) => range(build.structure, 0.12, 0.34) * (1 - range(build.structure, 0.96, 0.98)),
+  )
+
+  const tankMaterial = paint('#2f73b8', 0.4)
+  add(
+    new Layer(
+      new CylinderGeometry(0.56, 0.46, 0.62, 32),
+      tankMaterial,
+      [{ position: [-1.4, EAVE + 0.36, -0.1], delay: 0 }],
+      { from: [0, 2.6, 0], span: 1 },
+    ),
+    (build) => range(build.structure, 0.2, 0.4),
+  )
+
+  const pitch = Math.atan2(RIDGE, FRONT)
+  const overhang = 0.42
+  const run = (FRONT + overhang) / Math.cos(pitch)
+  const onSlope = (side: number, down: number, lift: number): [number, number] => [
+    EAVE + RIDGE - down * Math.sin(pitch) + lift * Math.cos(pitch),
+    side * (down * Math.cos(pitch) + lift * Math.sin(pitch)),
+  ]
+  const wood = paint('#8a6a4c', 0.85)
+  const rafters: Piece[] = []
+  const rafterCount = 13
+  for (let index = 0; index < rafterCount; index++) {
+    for (const side of [-1, 1]) {
+      const x = LEFT - 0.2 + (index / (rafterCount - 1)) * (RIGHT - LEFT + 0.4)
+      const [y, z] = onSlope(side, run / 2, 0.05)
+      rafters.push({
+        position: [x, y, z],
+        scale: [0.06, 0.1, run],
+        rotation: [side * pitch, 0, 0],
+        delay: index / rafterCount,
+      })
+    }
+  }
+  rafters.push({ position: [0, EAVE + RIDGE - 0.04, 0], scale: [8.9, 0.14, 0.08], delay: 0 })
+  add(new Layer(box, wood, rafters, { span: 0.3 }), (build) => range(build.structure, 0.26, 0.5))
+
+  const rows = 10
+  const step = run / rows
+  const battens: Piece[] = []
+  for (let row = 0; row < rows; row++) {
+    for (const side of [-1, 1]) {
+      const [y, z] = onSlope(side, (row + 0.5) * step, 0.115)
+      battens.push({
+        position: [0, y, z],
+        scale: [8.9, 0.03, 0.05],
+        rotation: [side * pitch, 0, 0],
+        delay: 1 - row / rows,
+      })
+    }
+  }
+  add(new Layer(box, wood, battens, { span: 0.3 }), (build) => range(build.structure, 0.4, 0.58))
+
+  const columns = 38
+  const tileWidth = 9 / columns
+  const roof: Piece[] = []
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      for (const side of [-1, 1]) {
+        const x = -4.5 + (column + 0.5) * tileWidth
+        const [y, z] = onSlope(side, (row + 0.5) * step, 0.14)
+        roof.push({
+          position: [x, y, z],
+          rotation: [pitch, side > 0 ? 0 : Math.PI, 0],
+          delay: ((rows - 1 - row) / rows) * 0.75 + (column / columns) * 0.25,
+        })
+      }
+    }
+  }
+  const roofMaterial = new MeshStandardMaterial({ roughness: 0.82, side: DoubleSide })
+  const roofLayer = new Layer(clayTile(tileWidth, step + 0.05), roofMaterial, roof, {
+    tones: ['#97533e', '#9f5b45', '#8d4b37', '#a5654f', '#874a39', '#995740'],
+    span: 0.14,
+    seed: 31,
+  })
+  roofLayer.orderYFirst()
+  add(roofLayer, (build) => range(build.structure, 0.5, 0.84))
+
+  const caps: Piece[] = []
+  for (let index = 0; index < 24; index++) {
+    caps.push({
+      position: [-4.5 + (index + 0.5) * 0.375, EAVE + RIDGE + 0.12, 0],
+      rotation: [0, 0, 0],
+      delay: index / 24,
+    })
+  }
+  const capGeometry = new CylinderGeometry(0.15, 0.13, 0.41, 12, 1, true, 0, Math.PI)
+  capGeometry.rotateZ(Math.PI / 2)
+  add(
+    new Layer(capGeometry, roofMaterial, caps, { tones: ['#97533e', '#9f5b45', '#8d4b37'], span: 0.2 }),
+    (build) => range(build.structure, 0.8, 0.92),
+  )
+
+  const plasterLine = new Plane(new Vector3(0, -1, 0), 0)
+  const plaster = new MeshStandardMaterial({
+    color: '#e9e8e4',
+    roughness: 0.95,
+    clippingPlanes: [plasterLine],
+    clipShadows: true,
+  })
+  const outline: [number, number][] = [
+    [LEFT - 0.03, 0],
+    [RIGHT, 0],
+    [RIGHT, TALL],
+    [LEFT - 0.03, TALL],
+  ]
+  const skins: [BufferGeometry, (mesh: Mesh) => void][] = [
+    [wallSkin(outline, frontGaps, 0.07), (mesh) => mesh.position.set(0, 0, FRONT)],
+    [wallSkin(outline, frontGaps, 0.02), (mesh) => mesh.position.set(0, 0, FRONT - THICK - 0.02)],
+    [wallSkin(outline, [], 0.02), (mesh) => mesh.position.set(0, 0, BACK + THICK)],
+    [
+      wallSkin([[BACK, 0], [FRONT + 0.06, 0], [FRONT + 0.06, TALL], [BACK, TALL]], [], 0.03),
+      (mesh) => {
+        mesh.rotation.y = -Math.PI / 2
+        mesh.position.x = LEFT
+      },
+    ],
+    [new BoxGeometry(0.12, TALL, 4.8), (mesh) => mesh.position.set(0.18, TALL / 2, 0)],
+    [new BoxGeometry(0.03, TALL, 4.8), (mesh) => mesh.position.set(LEFT + THICK + 0.02, TALL / 2, 0)],
+    [new BoxGeometry(0.03, TALL, 4.8), (mesh) => mesh.position.set(RIGHT - THICK - 0.02, TALL / 2, 0)],
+  ]
+  const skinMeshes = skins.map(([geometry, place]) => {
+    const mesh = new Mesh(geometry, plaster)
+    place(mesh)
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    group.add(mesh)
+    return mesh
+  })
+  const ceiling = new Mesh(new BoxGeometry(8, 0.04, 4.8), paint('#e4e2dd', 0.95))
+  ceiling.position.y = TALL + 0.04
+  group.add(ceiling)
+  let plasterProgress = -1
+  steps.push((build) => {
+    const progress = range(build.structure, 0.72, 0.96)
+    if (progress === plasterProgress) return false
+    plasterProgress = progress
+    plasterLine.constant = progress * (TALL + 0.02)
+    skinMeshes.forEach((mesh) => (mesh.visible = progress > 0))
+    ceiling.visible = progress === 1
+    return true
+  })
+
+  const frame = paint('#24272b', 0.5, 0.4)
+  const edge = (gap: Opening, sill: boolean): Box[] => {
+    const z = FRONT - 0.03
+    const width = gap.to - gap.from
+    const middle = (gap.from + gap.to) / 2
+    const height = gap.top - gap.bottom
+    const list: Box[] = [
+      [gap.from + 0.03, gap.bottom + height / 2, z, 0.06, height, 0.24],
+      [gap.to - 0.03, gap.bottom + height / 2, z, 0.06, height, 0.24],
+      [middle, gap.top - 0.03, z, width, 0.06, 0.24],
+    ]
+    if (sill) list.push([middle, gap.bottom + 0.03, z, width + 0.12, 0.06, 0.3])
+    return list
+  }
+  boxes(
+    frame,
+    [
+      ...edge(windowGap, true),
+      ...edge(doorGap, false),
+      ...edge(wideGap, false),
+      [-2.6, 1.6, FRONT - 0.03, 0.05, 1.2, 0.08],
+      [1.3, 1.2, FRONT - 0.03, 0.05, 2.4, 0.06],
+    ],
+    (build) => range(build.structure, 0.9, 1),
+    false,
+    1,
+  )
+  boxes(
+    paint('#6a4a36', 0.6),
+    [[-0.5, 1.08, FRONT - 0.05, 0.78, 2.14, 0.06]],
+    (build) => range(build.structure, 0.92, 1),
+    false,
+    1,
+  )
+  const glass = new MeshStandardMaterial({
+    color: '#a9c2d4',
+    roughness: 0.05,
+    metalness: 0.2,
+    transparent: true,
+    opacity: 0.22,
+  })
+  const panes = boxes(
+    glass,
+    [
+      [-2.6, 1.6, FRONT - 0.03, 1.5, 1.1, 0.02],
+      [0.9, 1.2, FRONT - 0.03, 0.76, 2.34, 0.02],
+    ],
+    (build) => range(build.structure, 0.95, 1),
+    false,
+    1,
+  )
+  panes.mesh.castShadow = false
+
+  const floor: Piece[] = []
+  for (let column = 0; column < 13; column++) {
+    for (let row = 0; row < 8; row++) {
+      floor.push({
+        position: [-3.72 + column * 0.62, 0.015, -2.12 + row * 0.61],
+        delay: (column + row) / 21,
+      })
+    }
+  }
+  for (let column = 0; column < 7; column++) {
+    for (let row = 0; row < 3; row++) {
+      floor.push({
+        position: [0.21 + column * 0.63, -0.025, FRONT + 0.42 + row * 0.56],
+        delay: (column + row + 9) / 21,
+      })
+    }
+  }
+  add(
+    new Layer(new BoxGeometry(0.608, 0.03, 0.598), paint('#ffffff', 0.32, 0.05), floor, {
+      tones: ['#c9c7c2', '#c2c0bb', '#cfcdc8'],
+      from: [0, 0.9, 0],
+    }),
+    (build) => range(build.tiles, 0, 0.5),
+  )
+
+  const wall: Piece[] = []
+  const size = 0.29
+  for (let column = 0; column < 13; column++) {
+    for (let row = 0; row < 9; row++) {
+      wall.push({
+        position: [0.4 + column * size, 0.16 + row * size, BACK + THICK + 0.035],
+        rotation: [0, 0, (Math.floor(random() * 4) * Math.PI) / 2],
+        delay: (row * 1.3 + column * 0.5) / 18,
+      })
+    }
+  }
+  const azulejo = new MeshStandardMaterial({ map: azulejoTexture(), roughness: 0.22, metalness: 0.02 })
+  add(new Layer(new BoxGeometry(0.282, 0.282, 0.02), azulejo, wall, { from: [0, 0, 1.1] }), (build) =>
+    range(build.tiles, 0.32, 1),
+  )
+
+  const cabinet = paint('#30343a', 0.55)
+  boxes(
+    cabinet,
+    [
+      [2.2, 0.45, -2.1, 3.3, 0.82, 0.58, 0],
+      [2.2, 0.45, -0.5, 2.1, 0.82, 0.8, 0.6],
+    ],
+    (build) => range(build.finish, 0, 0.24),
+    true,
+  )
+  const granite = new MeshStandardMaterial({ map: graniteTexture(), roughness: 0.18, metalness: 0.05 })
+  boxes(granite, [[2.2, 0.89, -2.08, 3.36, 0.05, 0.66]], (build) => range(build.finish, 0.2, 0.42), false, 1)
+  const marble = new MeshStandardMaterial({ map: marbleTexture(), roughness: 0.14, metalness: 0.02 })
+  boxes(
+    marble,
+    [
+      [2.2, 0.89, -0.5, 2.3, 0.06, 0.95],
+      [1.06, 0.44, -0.5, 0.06, 0.88, 0.95],
+      [3.34, 0.44, -0.5, 0.06, 0.88, 0.95],
+    ],
+    (build) => range(build.finish, 0.28, 0.52),
+    false,
+    1,
+  )
+
+  const chrome = paint('#d4d8dc', 0.16, 1)
+  const ceramic = paint('#f4f4f2', 0.15)
+  const metal = (geometry: BufferGeometry, material: Material, at: [number, number, number], start: number) =>
+    add(new Layer(geometry, material, [{ position: at, delay: 0 }], { from: [0, 0.7, 0], span: 1 }), (build) =>
+      range(build.finish, start, start + 0.2),
+    )
+  const bowl = new CylinderGeometry(0.24, 0.17, 0.14, 40, 1, false)
+  metal(bowl, ceramic, [2.75, 0.99, -0.5], 0.46)
+  metal(new CylinderGeometry(0.2, 0.2, 0.01, 40), paint('#c9ccce', 0.3), [2.75, 1.062, -0.5], 0.48)
+  metal(new CylinderGeometry(0.018, 0.022, 0.36, 16), chrome, [2.75, 1.1, -0.84], 0.52)
+  const spout = new TorusGeometry(0.1, 0.017, 12, 28, Math.PI)
+  spout.rotateY(Math.PI / 2)
+  metal(spout, chrome, [2.75, 1.28, -0.74], 0.54)
+
+  const lampX = [1.55, 2.2, 2.85]
+  const shade = new CylinderGeometry(0.03, 0.15, 0.18, 32, 1, true)
+  const shadeMaterial = paint('#c2481b', 0.45)
+  shadeMaterial.side = DoubleSide
+  const cord = new CylinderGeometry(0.006, 0.006, 0.7, 6)
+  const lamps = (geometry: BufferGeometry, material: Material, y: number) =>
+    add(
+      new Layer(
+        geometry,
+        material,
+        lampX.map((x, index) => ({ position: [x, y, -0.5], delay: index / 3 })),
+        { from: [0, 0.6, 0], span: 0.5 },
+      ),
+      (build) => range(build.finish, 0.55, 0.78),
+    )
+  lamps(shade, shadeMaterial, 1.98)
+  lamps(cord, frame, 2.42)
+  const glow = new MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false })
+  const bulbs = lamps(new SphereGeometry(0.055, 20, 14), glow, 1.92)
+  bulbs.mesh.castShadow = false
+
+  const lights = [
+    new PointLight('#ffbe78', 0, 9, 1.6),
+    new PointLight('#ffb870', 0, 7, 1.6),
+  ]
+  lights[0].position.set(2.2, 1.75, 0.3)
+  lights[1].position.set(-2.4, 1.9, 0)
+  group.add(...lights)
+  let glowing = -1
+  steps.push((build) => {
+    const power = Math.max(range(build.finish, 0.7, 1), range(build.tiles, 0, 0.4) * 0.45)
+    if (power === glowing) return false
+    glowing = power
+    lights[0].intensity = power * 16
+    lights[1].intensity = power * 14
+    return true
+  })
+
+  return {
+    group,
+    update(build: Build) {
+      let changed = false
+      for (const run of steps) changed = run(build) || changed
+      return changed
+    },
+  }
+}

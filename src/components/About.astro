@@ -1,0 +1,99 @@
+---
+const total = 160
+let seed = 9
+const next = () => {
+  seed = (seed * 16807) % 2147483647
+  return seed / 2147483647
+}
+const tiles = Array.from({ length: total }, () => Math.floor(next() * 4) * 90)
+---
+
+<section class="about" id="sobre">
+  <div class="tiles" data-tiles aria-hidden="true">
+    {tiles.map((turn) => <span style={`--turn: ${turn}deg`} />)}
+  </div>
+  <div class="text">
+    <h2>Mais de 30 anos de obra</h2>
+    <p>
+      Meu nome é Edson Bolandim. Trabalho com construção civil em Santa Bárbara d'Oeste, Americana e Limeira, e faço
+      qualquer tipo de serviço, do geral ao acabamento.
+    </p>
+    <blockquote>
+      Meu lema é encantar o cliente com uma mão de obra eficiente, feita com muito profissionalismo.
+    </blockquote>
+    <p>Comigo você encontra qualidade no acabamento, respeito aos prazos e preço justo.</p>
+  </div>
+</section>
+
+<script>
+  import '../scripts/tiles'
+</script>
+
+<style>
+  .about {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    background: var(--graphite);
+  }
+
+  .tiles {
+    --size: clamp(72px, 7.4vw, 124px);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--size), 1fr));
+    align-content: start;
+    height: 0;
+    min-height: 100%;
+    overflow: hidden;
+    background: #cfd6dc;
+  }
+
+  .tiles span {
+    --flip: 0deg;
+    margin: 1px;
+    aspect-ratio: 1;
+    background: url('/azulejo.svg') center / 100% 100%;
+    transform: perspective(700px) rotateY(var(--flip)) rotate(var(--turn));
+    transition: transform 0.7s var(--ease-out);
+  }
+
+  .text {
+    max-width: 680px;
+    padding: clamp(72px, 11vw, 150px) 24px clamp(72px, 11vw, 150px) clamp(28px, 6vw, 96px);
+  }
+
+  p {
+    margin-top: 24px;
+    max-width: 58ch;
+    color: var(--soft);
+    font-size: 1.125rem;
+  }
+
+  blockquote {
+    margin: 40px 0;
+    font-size: clamp(1.375rem, 2.3vw, 1.95rem);
+    font-weight: 600;
+    line-height: 1.28;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 767px) {
+    .about {
+      grid-template-columns: 1fr;
+    }
+
+    .tiles {
+      --size: calc(100vw / 5);
+      grid-template-columns: repeat(5, var(--size));
+      height: calc(var(--size) * 3);
+      min-height: 0;
+    }
+
+    .text {
+      padding: 56px 20px 80px;
+    }
+
+    blockquote {
+      margin: 32px 0;
+    }
+  }
+</style>

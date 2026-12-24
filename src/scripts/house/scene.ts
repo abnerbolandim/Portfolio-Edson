@@ -1,0 +1,235 @@
+import {
+  ACESFilmicToneMapping,
+  CircleGeometry,
+  DirectionalLight,
+  HemisphereLight,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PMREMGenerator,
+  Scene,
+  WebGLRenderer,
+} from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { createHouse, type Build } from './house'
+import { clamp, damp, lerp, range, smooth } from './math'
+import { groundFade } from './textures'
+import { viewAt } from './views'
+
+interface Frame {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+const FOV = 24
+const INTRO_SECONDS = 2.6
+const SHORT_SCREEN = '(max-height: 560px) and (min-width: 600px)'
+const SIDE_BY_SIDE = `(min-width: 900px), ${SHORT_SCREEN}`
+
+export function startHouse(root: HTMLElement) {
+  const stage = root.querySelector<HTMLElement>('[data-stage]')!
+  const canvas = root.querySelector<HTMLCanvasElement>('canvas')!
+  const scrim = root.querySelector<HTMLElement>('[data-scrim]')!
+  const chapters = [...root.querySelectorAll<HTMLElement>('[data-chapter]')]
+  const texts = chapters.map((chapter) => chapter.querySelector<HTMLElement>('[data-text]')!)
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const coarse = matchMedia('(pointer: coarse)').matches
+
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  renderer.toneMapping = ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = PCFShadowMap
+  renderer.shadowMap.autoUpdate = false
+  renderer.localClippingEnabled = true
+
+  const scene = new Scene()
+  const environment = new PMREMGenerator(renderer)
+  scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environmentIntensity = 0.32
+  environment.dispose()
+
+  const camera = new PerspectiveCamera(FOV, 1, 1, 90)
+  scene.add(new HemisphereLight('#c4cdd6', '#5b5048', 0.75))
+  const sun = new DirectionalLight('#ffe2c2', 3.1)
+  sun.position.set(9, 9.5, 11)
+  sun.castShadow = true
+  sun.shadow.mapSize.setScalar(coarse ? 1536 : 2560)
+  sun.shadow.normalBias = 0.025
+  sun.shadow.bias = -0.0004
+  sun.shadow.radius = 3
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -6, near: 1, far: 32 })
+  const rim = new DirectionalLight('#8fb2e0', 1.1)
+  rim.position.set(-9, 6, -7)
+  scene.add(sun, rim)
+
+  const ground = new Mesh(
+    new CircleGeometry(15, 64),
+    new MeshStandardMaterial({ color: '#53585e', roughness: 0.96, transparent: true, alphaMap: groundFade() }),
+  )
+  ground.rotation.x = -Math.PI / 2
+  ground.position.y = -0.245
+  ground.receiveShadow = true
+  scene.add(ground)
+
+  const house = createHouse(!coarse)
+  scene.add(house.group)
+
+  let width = 0
+  let height = 0
+  let frames: Frame[] = []
+  let stops: number[] = []
+  let step = 0
+  let goal = 0
+  let intro = calm ? 1 : 0
+  let sway = 0
+  let swayGoal = 0
+  let last = 0
+  let request = 0
+  let onScreen = true
+
+  const measure = () => {
+    width = stage.clientWidth
+    height = stage.clientHeight
+    const beside = matchMedia(SIDE_BY_SIDE).matches
+    const short = matchMedia(SHORT_SCREEN).matches
+    const margin = beside ? 24 : 12
+    renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.75 : 2))
+    renderer.setSize(width, height, false)
+
+    frames = texts.map((text, index) => {
+      if (index === 0 ? !short : !beside) {
+        const free = Math.max(height - text.offsetHeight - (index === 0 ? 0 : 24), height * 0.3)
+        return { x: margin, y: margin, width: width - margin * 2, height: free - margin }
+      }
+      const left = (index === 0 ? text.firstElementChild! : text).getBoundingClientRect().right
+      return { x: left, y: margin, width: width - left - margin, height: height - margin * 2 }
+    })
+    frames.push({ x: margin, y: margin, width: width - margin * 2, height: height - margin * 2 })
+
+    const top = root.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top)
+    stops = chapters.map((chapter, index) =>
+      index === 0 ? 0 : top + chapter.offsetTop + (chapter.offsetHeight - height) * 0.5,
+    )
+    stops.push(top + root.offsetHeight - height)
+  }
+
+  const readScroll = () => {
+    let index = 0
+    while (index < stops.length - 2 && scrollY >= stops[index + 1]) index++
+    goal = index + clamp((scrollY - stops[index]) / Math.max(stops[index + 1] - stops[index], 1))
+    if (calm) goal = Math.round(goal)
+  }
+
+  const buildAt = (value: number): Build => {
+    const undo = range(value, 0, 0.5)
+    return {
+      walls: value < 0.5 ? 1 - range(undo, 0.35, 1) : range(value, 0.55, 1.25),
+      structure: value < 0.5 ? 1 - range(undo, 0.15, 0.75) : range(value, 1.3, 2.25),
+      tiles: value < 0.5 ? 1 - range(undo, 0.05, 0.4) : range(value, 2.3, 3.05),
+      finish: value < 0.5 ? 1 - range(undo, 0, 0.25) : range(value, 3.1, 4),
+    }
+  }
+
+  const paintText = () => {
+    texts.forEach((text, index) => {
+      if (index === 0) return
+      const distance = Math.abs(step - index)
+      const shown = calm ? 1 : 1 - smooth(range(distance, 0.3, 0.52))
+      text.style.opacity = shown.toFixed(3)
+    })
+    scrim.style.opacity = smooth(range(step, 0.35, 0.8) * (1 - range(step, 4.3, 4.8))).toFixed(3)
+  }
+
+  const placeCamera = () => {
+    const view = viewAt(step)
+    const index = Math.min(Math.floor(step), frames.length - 2)
+    const amount = smooth(step - index)
+    const from = frames[index]
+    const to = frames[index + 1]
+    const mix = (key: keyof Frame) => lerp(from[key], to[key], amount)
+    const pixels = Math.min(mix('width') / view.fit[0], mix('height') / view.fit[1])
+    const distance = height / pixels / (2 * Math.tan(MathUtils.degToRad(FOV / 2)))
+    const turn = MathUtils.degToRad(view.turn + sway * 5 + (1 - smooth(clamp(intro))) * -26)
+    const tilt = MathUtils.degToRad(view.tilt)
+    const [x, y, z] = view.target
+    camera.position.set(
+      x + Math.sin(turn) * Math.cos(tilt) * distance,
+      y + Math.sin(tilt) * distance,
+      z + Math.cos(turn) * Math.cos(tilt) * distance,
+    )
+    camera.lookAt(x, y, z)
+    camera.aspect = width / height
+    camera.near = Math.max(distance * 0.2, 0.5)
+    camera.far = distance + 40
+    const centerX = mix('x') + mix('width') / 2
+    const centerY = mix('y') + mix('height') / 2
+    camera.setViewOffset(width, height, width / 2 - centerX, height / 2 - centerY, width, height)
+    camera.updateProjectionMatrix()
+  }
+
+  const render = (time: number) => {
+    request = 0
+    const delta = last ? Math.min((time - last) / 1000, 0.05) : 0.016
+    last = time
+    step = calm ? goal : damp(step, goal, 6, delta)
+    if (Math.abs(step - goal) < 0.0005) step = goal
+    sway = damp(sway, swayGoal, 4, delta)
+    if (Math.abs(sway - swayGoal) < 0.001) sway = swayGoal
+    if (intro < 1) intro = Math.min(intro + delta / INTRO_SECONDS, 1)
+
+    const build = buildAt(step)
+    if (intro < 1) {
+      build.walls = Math.min(build.walls, range(intro, 0, 0.55))
+      build.structure = Math.min(build.structure, range(intro, 0.35, 0.92))
+      build.tiles = Math.min(build.tiles, range(intro, 0.5, 0.9))
+      build.finish = Math.min(build.finish, range(intro, 0.6, 1))
+    }
+    if (house.update(build)) renderer.shadowMap.needsUpdate = true
+    placeCamera()
+    paintText()
+    renderer.render(scene, camera)
+    if (step !== goal || sway !== swayGoal || intro < 1) wake()
+    else last = 0
+  }
+
+  const wake = () => {
+    if (!request && onScreen && !document.hidden) request = requestAnimationFrame(render)
+  }
+
+  const resize = () => {
+    measure()
+    readScroll()
+    wake()
+  }
+
+  measure()
+  readScroll()
+  step = goal
+  if (step > 0.2) intro = 1
+  wake()
+
+  addEventListener('scroll', () => { readScroll(); wake() }, { passive: true })
+  new ResizeObserver(resize).observe(stage)
+  document.fonts.ready.then(resize)
+  document.addEventListener('visibilitychange', wake)
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting
+    wake()
+  }).observe(stage)
+  if (!coarse && !calm) {
+    addEventListener(
+      'pointermove',
+      (event) => {
+        swayGoal = (event.clientX / innerWidth) * 2 - 1
+        wake()
+      },
+      { passive: true },
+    )
+  }
+  root.dataset.ready = ''
+}

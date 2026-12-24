@@ -1,0 +1,47 @@
+---
+import { Image } from 'astro:assets'
+import { works } from '../data/works'
+---
+
+{
+  works.length > 0 && (
+    <section class="section" id="obras">
+      <div class="wrap">
+        <h2>Obras feitas</h2>
+        <ul class="works">
+          {works.map((work) => (
+            <li>
+              <Image src={work.image} alt={work.alt} widths={[480, 800, 1200]} sizes="(max-width: 767px) 100vw, 50vw" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .works {
+    columns: 2;
+    column-gap: 16px;
+    margin: 48px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin-bottom: 16px;
+    break-inside: avoid;
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 599px) {
+    .works {
+      columns: 1;
+    }
+  }
+</style>
