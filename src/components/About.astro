@@ -37,6 +37,8 @@ const tiles = Array.from({ length: total }, () => Math.floor(next() * 4) * 90)
   }
 
   .tiles {
+    position: relative;
+    cursor: pointer;
     --size: clamp(72px, 7.4vw, 124px);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--size), 1fr));
