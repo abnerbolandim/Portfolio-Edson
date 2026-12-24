@@ -1,4 +1,5 @@
 import { nextChallenge } from './challenges'
+import { topicLink } from './topic'
 
 const SEALED = [8, 5, 8, 3, 0, 6, 4, 0, 4, 5, 5, 9, 1]
 const OPENINGS = 3
@@ -92,7 +93,8 @@ document.addEventListener(
     const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href]')
     if (!link || link.origin !== location.origin || link.pathname !== '/whatsapp') return
     event.preventDefault()
-    const { search } = link
+    const topic = link.hasAttribute('data-context') && topicLink()
+    const { search } = topic ? new URL(topic, location.origin) : link
     verify(() => openChat(search))
   },
   true,

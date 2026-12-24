@@ -62,6 +62,7 @@ if (form) {
     form.dataset.touched = ''
     showTabs()
     update()
+    form.closest<HTMLElement>('.kit')!.dataset.topic = link.href
   })
   showTabs()
   update()

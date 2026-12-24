@@ -1,7 +1,7 @@
 ---
 import Builder from './Builder.astro'
 import WhatsAppIcon from './WhatsAppIcon.astro'
-import { whatsappUrl } from '../data/contact'
+import { whatsappLink, whatsappUrl } from '../data/contact'
 import { services } from '../data/services'
 
 const stops = [...services.map(({ title }) => title), 'Monte do seu jeito', 'A casa pronta']
@@ -41,7 +41,12 @@ const touchScreen = '(pointer: coarse)'
     </div>
     {
       services.map((service, index) => (
-        <div class="chapter" data-chapter id={index === 0 ? 'servicos' : undefined}>
+        <div
+          class="chapter"
+          data-chapter
+          data-topic={whatsappLink(`Olá, Edson! ${service.request}`)}
+          id={index === 0 ? 'servicos' : undefined}
+        >
           <div class="pin">
             <div class="wrap">
               <div class="chapter-text" data-text>

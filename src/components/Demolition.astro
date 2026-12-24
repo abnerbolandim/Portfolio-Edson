@@ -1,9 +1,11 @@
 ---
 import WhatsAppIcon from './WhatsAppIcon.astro'
 import { whatsappLink } from '../data/contact'
+
+const reform = whatsappLink('Olá, Edson! Quero fazer uma reforma.')
 ---
 
-<section class="demolition" data-demolition data-needs-script>
+<section class="demolition" data-demolition data-needs-script data-topic={reform}>
   <div class="wrap">
     <div>
       <h2 data-title>Quebre a parede velha</h2>
@@ -11,7 +13,7 @@ import { whatsappLink } from '../data/contact'
     </div>
     <div class="actions">
       <button class="btn btn-quiet" type="button" data-hit>Dar uma marretada</button>
-      <a class="btn" href={whatsappLink('Olá, Edson! Quero fazer uma reforma.')} target="_blank" rel="noopener">
+      <a class="btn" href={reform} target="_blank" rel="noopener">
         <WhatsAppIcon />
         Quero reformar
       </a>

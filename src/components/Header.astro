@@ -14,7 +14,7 @@ import { links, whatsappUrl } from '../data/contact'
     <nav class="nav" id="menu" popover aria-label="Principal">
       {links.map((link) => <a href={link.href}>{link.label}</a>)}
     </nav>
-    <a class="btn btn-small" href={whatsappUrl} target="_blank" rel="noopener">
+    <a class="btn btn-small" data-context href={whatsappUrl} target="_blank" rel="noopener">
       <WhatsAppIcon />
       Pedir orçamento
     </a>
