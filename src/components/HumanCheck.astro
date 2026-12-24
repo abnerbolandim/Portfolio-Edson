@@ -1,26 +1,12 @@
----
-import { pictures } from '../data/check'
----
-
 <dialog aria-labelledby="checagem" data-check>
   <button class="close" type="button" aria-label="Fechar" data-close>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
       <path d="M5 5 19 19M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2.5" />
     </svg>
   </button>
-  <h2 id="checagem">Toque <span data-wanted></span></h2>
-  <p>Um toque só, para barrar robôs e spam.</p>
-  <div class="pictures" data-pictures>
-    {
-      pictures.map((picture) => (
-        <button type="button" data-picture={picture.id} data-where={picture.ask} aria-label={picture.name}>
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path d={picture.path} fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-          </svg>
-        </button>
-      ))
-    }
-  </div>
+  <h2 id="checagem" data-wanted></h2>
+  <p>É rápido, só para barrar robôs e spam.</p>
+  <div class="board" data-board></div>
   <p class="answer" role="status" data-answer></p>
 </dialog>
 
@@ -66,42 +52,147 @@ import { pictures } from '../data/check'
     cursor: pointer;
   }
 
-  .pictures {
+  .board {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin-top: 20px;
   }
 
-  .pictures button {
+  .board[inert] {
+    opacity: 0.4;
+  }
+
+  .board :global(button) {
     display: grid;
     place-items: center;
-    height: 112px;
+    height: 104px;
     padding: 0;
     border: 2px solid #7a8086;
     border-radius: 6px;
     background: #fff;
     color: var(--ink);
+    font: 700 1.75rem / 1 var(--body);
     cursor: pointer;
     transition: transform 0.16s var(--ease-out), border-color 0.16s ease;
   }
 
-  .pictures button[hidden] {
-    display: none;
-  }
-
-  .pictures button:active {
+  .board :global(button:active) {
     transform: scale(0.97);
   }
 
-  .pictures button:disabled {
-    opacity: 0.4;
+  .board :global(svg) {
+    width: 60px;
+    height: 60px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .board[data-kind='contar'] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .board[data-kind='contar'] :global(button) {
+    height: 60px;
+  }
+
+  .board :global(.pile) {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 138px;
+  }
+
+  .board :global(.pile i) {
+    width: 72px;
+    height: 34px;
+    border-radius: 3px;
+    background: var(--brick);
+  }
+
+  .board[data-kind='buraco'] {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .board[data-kind='buraco'] :global(button) {
+    height: 48px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--brick);
+  }
+
+  .board[data-kind='buraco'] :global(.empty) {
+    border: 3px dashed #7a8086;
+    background: none;
+  }
+
+  .board[data-kind='nivel'] {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .board :global(.tube) {
+    position: relative;
+    height: 56px;
+    margin: 18px 0 4px;
+    border: 10px solid var(--ink);
+    border-radius: 8px;
+    background: linear-gradient(90deg, transparent calc(50% - 25px), var(--ink) 0 calc(50% - 22px), transparent 0 calc(50% + 22px), var(--ink) 0 calc(50% + 25px), transparent 0), #c9dc4a;
+  }
+
+  .board :global(.tube i) {
+    position: absolute;
+    top: 6px;
+    width: 38px;
+    height: 24px;
+    margin-left: -19px;
+    border-radius: 12px;
+    background: #f6fadb;
+  }
+
+  .board :global(input) {
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    accent-color: var(--brick);
+    color-scheme: light;
+    cursor: pointer;
+  }
+
+  .board :global(.wide) {
+    height: 54px;
+    border: 0;
+    background: var(--ink);
+    color: #fff;
+    font-size: 1.0625rem;
+  }
+
+  .board[data-kind='ordem'] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .board[data-kind='ordem'] :global(button) {
+    align-items: end;
+    height: 150px;
+    padding: 8px;
+  }
+
+  .board[data-kind='ordem'] :global(button:disabled) {
+    opacity: 0.35;
     cursor: default;
   }
 
-  .pictures svg {
-    width: 62px;
-    height: 62px;
+  .board[data-kind='ordem'] :global(i) {
+    width: 26px;
+    border-radius: 3px;
+    background: #a8703f;
   }
 
   .answer {
@@ -110,23 +201,44 @@ import { pictures } from '../data/check'
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .pictures button:enabled:hover {
+    .board :global(button:enabled:hover) {
       border-color: var(--ink);
     }
   }
 
   @media (max-height: 480px) {
     dialog {
-      padding: 18px;
+      width: min(100% - 32px, 560px);
+      padding: 16px 20px;
     }
 
-    .pictures {
+    h2 {
+      font-size: 1.35rem;
+    }
+
+    p {
+      margin-top: 4px;
+    }
+
+    .board {
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .board[data-kind='desenho'] {
       grid-template-columns: repeat(4, 1fr);
-      margin-top: 12px;
     }
 
-    .pictures button {
+    .board :global(button) {
       height: 84px;
+    }
+
+    .board[data-kind='ordem'] :global(button) {
+      height: 110px;
+    }
+
+    .board :global(.pile) {
+      min-height: 80px;
     }
   }
 </style>

@@ -48,7 +48,7 @@ To add a tile, color, countertop or floor, start with `src/data/builder.ts`. New
 
 ## Security
 
-The site is static: there is no database, no server code and no form that sends anything on its own. The headers in `vercel.json` only allow scripts from the site itself and stop other sites from embedding it. The phone number is not in the HTML: visitors tap the right picture before the chat opens or the number shows up.
+The site is static: there is no database, no server code and no form that sends anything on its own. The headers in `vercel.json` only allow scripts from the site itself and stop other sites from embedding it. The phone number is not in the HTML: visitors solve one of five quick building puzzles before the chat opens or the number shows up.
 
 ## Accessibility and privacy
 

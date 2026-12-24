@@ -1,40 +1,35 @@
+import { nextChallenge } from './challenges'
+
 const SEALED = [8, 5, 8, 3, 0, 6, 4, 0, 4, 5, 5, 9, 1]
 const OPENINGS = 3
-const SHOWN = 4
 const MISTAKES = 3
 const REST = 20
 const QUICKEST = 400
 
 const dialog = document.querySelector<HTMLDialogElement>('[data-check]')!
-const board = dialog.querySelector<HTMLElement>('[data-pictures]')!
-const pictures = [...board.querySelectorAll<HTMLButtonElement>('button')]
+const board = dialog.querySelector<HTMLElement>('[data-board]')!
 const answer = dialog.querySelector<HTMLElement>('[data-answer]')!
 
 let left = 0
 let mistakes = 0
 let blockedUntil = 0
 let openedAt = 0
-let target = ''
 let pending: (() => void) | undefined
 
 const digits = () => SEALED.map((value, index) => (value + 700 - index * 7 - 3) % 10).join('')
 
 const draw = () => {
-  const order = pictures
-    .map((picture) => ({ picture, place: crypto.getRandomValues(new Uint32Array(1))[0] }))
-    .sort((one, other) => one.place - other.place)
-    .map(({ picture }) => picture)
-  order.forEach((picture, index) => (picture.hidden = index >= SHOWN))
-  const chosen = order[crypto.getRandomValues(new Uint32Array(1))[0] % SHOWN]
-  board.append(...order)
-  target = chosen.dataset.picture!
-  dialog.querySelector('[data-wanted]')!.textContent = chosen.dataset.where!
+  const { kind, title, build } = nextChallenge()
+  dialog.querySelector('[data-wanted]')!.textContent = title
+  board.dataset.kind = kind
+  board.replaceChildren()
+  build(board, finish)
 }
 
 const countDown = () => {
   const seconds = Math.ceil((blockedUntil - Date.now()) / 1000)
   const blocked = seconds > 0
-  pictures.forEach((picture) => (picture.disabled = blocked))
+  board.inert = blocked
   if (!blocked) {
     answer.textContent = ''
     return
@@ -57,10 +52,9 @@ const verify = (action: () => void) => {
   if (blockedUntil > Date.now()) countDown()
 }
 
-board.addEventListener('click', (event) => {
-  const picture = (event.target as Element).closest<HTMLButtonElement>('button')
-  if (!picture || !event.isTrusted || performance.now() - openedAt < QUICKEST) return
-  if (picture.dataset.picture === target) {
+const finish = (right: boolean, event: Event) => {
+  if (!event.isTrusted || performance.now() - openedAt < QUICKEST) return
+  if (right) {
     const action = pending
     left = OPENINGS - 1
     mistakes = 0
@@ -70,12 +64,13 @@ board.addEventListener('click', (event) => {
   }
   mistakes++
   draw()
-  answer.textContent = 'Não era esse. Tente de novo.'
+  answer.textContent = 'Não foi dessa vez. Tente este.'
+  board.querySelector<HTMLElement>('button, input')!.focus()
   if (mistakes < MISTAKES) return
   mistakes = 0
   blockedUntil = Date.now() + REST * 1000
   countDown()
-})
+}
 
 dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close())
 dialog.addEventListener('click', (event) => {
