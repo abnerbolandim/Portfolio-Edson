@@ -1,0 +1,224 @@
+import { cities } from '../data/contact'
+import {
+  buildings,
+  jobs,
+  layouts,
+  materials,
+  pieces,
+  rooms,
+  sides,
+  starts,
+  states,
+  type RoomId,
+} from '../data/planner'
+
+export interface Plan {
+  room: RoomId
+  width: number
+  length: number
+  ceiling: number
+  doors: number
+  windows: number
+  state: string
+  jobs: string[]
+  piece: number
+  layout: string
+  height: number
+  walls: string
+  measured: boolean
+}
+
+export interface Order {
+  building: string
+  city: string
+  start: string
+  material: string
+  note: string
+}
+
+export interface Opening {
+  width: number
+  height: number
+  sill: number
+}
+
+export const MOST_ROOMS = 8
+export const MOST_OPENINGS = 3
+export const NOTE_LENGTH = 300
+
+export const format = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+export const has = (plan: Plan, job: string) => plan.jobs.includes(job)
+export const floorOf = (plan: Plan) => plan.width * plan.length
+export const sizeOf = (room: RoomId) => rooms.find(({ id }) => id === room)!.size
+
+export const doorOf = (room: RoomId): Opening => ({ width: room === 'banheiro' ? 0.6 : 0.8, height: 2.1, sill: 0 })
+export const windowOf = (room: RoomId): Opening =>
+  room === 'banheiro' ? { width: 0.6, height: 0.6, sill: 1.5 } : { width: 1.2, height: 1.1, sill: 1 }
+
+export const createPlan = (room: RoomId): Plan => {
+  const [width, length] = sizeOf(room)
+  return {
+    room,
+    width,
+    length,
+    ceiling: 2.7,
+    doors: 1,
+    windows: 1,
+    state: '',
+    jobs: ['piso'],
+    piece: 60,
+    layout: 'reto',
+    height: 1.5,
+    walls: 'todas',
+    measured: false,
+  }
+}
+
+export const createOrder = (): Order => ({ building: '', city: '', start: '', material: '', note: '' })
+
+export const nameOf = (plans: Plan[], index: number) => {
+  const { room } = plans[index]
+  const name = rooms.find(({ id }) => id === room)!.name
+  if (plans.filter((plan) => plan.room === room).length < 2) return name
+  return `${name} ${plans.slice(0, index + 1).filter((plan) => plan.room === room).length}`
+}
+
+const edgeOf = (plan: Plan) => (plan.width + plan.length) * 2
+
+const covered = ({ width, height, sill }: Opening, limit: number) =>
+  width * Math.max(0, Math.min(limit, sill + height) - sill)
+
+const wallOf = (plan: Plan, limit: number) =>
+  Math.max(
+    0,
+    edgeOf(plan) * limit -
+      plan.doors * covered(doorOf(plan.room), limit) -
+      plan.windows * covered(windowOf(plan.room), limit),
+  )
+
+export const spareOf = (plan: Plan) => (plan.layout === 'diagonal' ? 1.15 : 1.1)
+
+export const figuresOf = (plan: Plan) => {
+  const floor = has(plan, 'piso') ? floorOf(plan) * spareOf(plan) : 0
+  const single = Math.max(0, plan.width * plan.height - Math.min(plan.doors, 1) * covered(doorOf(plan.room), plan.height))
+  const tile = has(plan, 'azulejo') ? (plan.walls === 'uma' ? single : wallOf(plan, plan.height)) * 1.1 : 0
+  const bare = has(plan, 'azulejo') && plan.walls === 'todas'
+  return {
+    floor,
+    count: Math.ceil(floor / (plan.piece / 100) ** 2 - 0.001),
+    skirting: floor && !bare ? Math.max(0, edgeOf(plan) - plan.doors * doorOf(plan.room).width) : 0,
+    tile,
+    wall: has(plan, 'parede') ? wallOf(plan, plan.ceiling) : 0,
+    plaster: has(plan, 'reboco') ? wallOf(plan, plan.ceiling) : 0,
+  }
+}
+
+export const listOf = (plans: Plan[]) => {
+  const all = plans.map((plan) => ({ plan, ...figuresOf(plan) }))
+  const total = (key: 'skirting' | 'tile' | 'wall' | 'plaster') => all.reduce((sum, item) => sum + item[key], 0)
+  const list = pieces.flatMap((piece) => {
+    const same = all.filter((item) => item.plan.piece === piece && item.floor)
+    if (!same.length) return []
+    const area = same.reduce((sum, { floor }) => sum + floor, 0)
+    const count = same.reduce((sum, item) => sum + item.count, 0)
+    return [{ name: `Piso ${piece} × ${piece} cm`, amount: `${format(area)} m² (${count} peças)` }]
+  })
+  if (total('skirting')) list.push({ name: 'Rodapé', amount: `${format(total('skirting'))} m` })
+  if (total('tile')) list.push({ name: 'Azulejo', amount: `${format(total('tile'))} m²` })
+  if (total('wall')) list.push({ name: 'Parede nova', amount: `${format(total('wall'))} m²` })
+  if (total('plaster')) list.push({ name: 'Reboco', amount: `${format(total('plaster'))} m²` })
+  return list
+}
+
+const plural = (count: number, one: string, many: string) => (count ? `${count} ${count > 1 ? many : one}` : '')
+
+export const sizeText = (plan: Plan) =>
+  [
+    `${format(plan.width)} × ${format(plan.length)} m (${format(floorOf(plan))} m²)`,
+    `teto a ${format(plan.ceiling)} m`,
+    plural(plan.doors, 'porta', 'portas'),
+    plural(plan.windows, 'janela', 'janelas'),
+    states.find(({ id }) => id === plan.state)?.message,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+export const workText = (plan: Plan) =>
+  jobs
+    .filter(({ id }) => has(plan, id))
+    .map(({ id, message }) => {
+      if (id === 'piso') {
+        return `${message} de ${plan.piece} × ${plan.piece} cm${plan.layout === 'diagonal' ? ' na diagonal' : ''}`
+      }
+      if (id === 'azulejo') {
+        const where = plan.walls === 'uma' ? ' só na parede do fundo' : ''
+        return `${message} até ${format(plan.height)} m${where}`
+      }
+      return message
+    })
+    .join(', ') || 'serviço a combinar'
+
+export const planText = (plans: Plan[], order: Order) => {
+  const list = plans.map((plan, index) => `*${nameOf(plans, index)}:* ${sizeText(plan)}.\nServiço: ${workText(plan)}.`)
+  const supplies = listOf(plans).map(({ name, amount }) => `${name}: ${amount}`)
+  const building = buildings.find(({ id }) => id === order.building)
+  const details = [
+    building || order.city
+      ? `A obra é ${building ? `em ${building.message}` : ''}${building && order.city ? ', ' : ''}${order.city ? `em ${order.city}` : ''}.`
+      : '',
+    starts.find(({ id }) => id === order.start)?.message,
+    materials.find(({ id }) => id === order.material)?.message,
+    order.note.trim() ? `Recado: ${order.note.trim()}` : '',
+  ].filter(Boolean)
+  return [
+    ...list,
+    supplies.length ? `*Conta aproximada, com sobra:*\n${supplies.join('\n')}` : '',
+    details.join('\n'),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+const number = (value: unknown, min: number, max: number, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
+
+const option = <Value,>(value: unknown, options: readonly Value[], fallback: Value) =>
+  options.includes(value as Value) ? (value as Value) : fallback
+
+const ids = <Id,>(list: readonly { id: Id }[]) => list.map(({ id }) => id)
+
+export const restore = (text: string | null) => {
+  try {
+    const saved = JSON.parse(text ?? '') as { plans: Partial<Plan>[]; order: Partial<Order> }
+    const plans = saved.plans.slice(0, MOST_ROOMS).map((plan): Plan => {
+      const base = createPlan(option(plan.room, ids(rooms), 'sala'))
+      const ceiling = number(plan.ceiling, 2.2, 3.5, base.ceiling)
+      return {
+        room: base.room,
+        width: number(plan.width, 1, 10, base.width),
+        length: number(plan.length, 1, 10, base.length),
+        ceiling,
+        doors: Math.round(number(plan.doors, 0, MOST_OPENINGS, base.doors)),
+        windows: Math.round(number(plan.windows, 0, MOST_OPENINGS, base.windows)),
+        state: option<string>(plan.state, ids(states), ''),
+        jobs: ids(jobs).filter((id) => plan.jobs?.includes(id)),
+        piece: option<number>(plan.piece, pieces, base.piece),
+        layout: option<string>(plan.layout, ids(layouts), base.layout),
+        height: number(plan.height, 0.6, ceiling, base.height),
+        walls: option<string>(plan.walls, ids(sides), base.walls),
+        measured: true,
+      }
+    })
+    if (!plans.length) return undefined
+    const order: Order = {
+      building: option<string>(saved.order.building, ids(buildings), ''),
+      city: option(saved.order.city, cities, ''),
+      start: option<string>(saved.order.start, ids(starts), ''),
+      material: option<string>(saved.order.material, ids(materials), ''),
+      note: typeof saved.order.note === 'string' ? saved.order.note.slice(0, NOTE_LENGTH) : '',
+    }
+    return { plans, order }
+  } catch {
+    return undefined
+  }
+}

@@ -158,26 +158,22 @@ export function createFurniture(box: BoxGeometry) {
         mesh.castShadow = mesh.receiveShadow = true
         group.add(mesh)
       }
-      const top = Math.max(...blocks.map(([, , height, , , y]) => y + height))
       root.add(group)
-      return { room, corner, needs, group, top }
+      return { room, corner, needs, group }
     }),
   )
 
   const arrange = (room: RoomId, width: number, length: number) => {
-    let top = 0
     for (const item of items) {
       const fits = item.room === room && width >= item.needs[0] && length >= item.needs[1]
       item.group.visible = fits
       if (!fits) continue
-      top = Math.max(top, item.top)
       item.group.position.set(
         item.corner === 'corner' ? -width / 2 : 0,
         0,
         item.corner === 'middle' ? 0 : -length / 2,
       )
     }
-    return top
   }
 
   return { root, arrange }

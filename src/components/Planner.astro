@@ -1,11 +1,22 @@
 ---
+import Chips from './Chips.astro'
 import WhatsAppIcon from './WhatsAppIcon.astro'
-import { whatsappUrl } from '../data/contact'
-import { jobs, pieces, rooms, starts } from '../data/planner'
+import { cities, whatsappUrl } from '../data/contact'
+import { buildings, jobs, layouts, materials, pieces, rooms, sides, starts, states } from '../data/planner'
 
-const sides = [
-  { id: 'largura', name: 'Largura', value: rooms[0].size[0] },
-  { id: 'comprimento', name: 'Comprimento', value: rooms[0].size[1] },
+const steps = [
+  { id: 'medidas', name: 'Medidas' },
+  { id: 'servicos', name: 'Serviços' },
+  { id: 'resumo', name: 'Resumo' },
+]
+const sizes = [
+  { id: 'largura', name: 'Largura', min: 1, max: 10, value: rooms[0].size[0] },
+  { id: 'comprimento', name: 'Comprimento', min: 1, max: 10, value: rooms[0].size[1] },
+  { id: 'teto', name: 'Altura do teto', min: 2.2, max: 3.5, value: 2.7 },
+]
+const counts = [
+  { id: 'portas', name: 'Portas' },
+  { id: 'janelas', name: 'Janelas' },
 ]
 ---
 
@@ -17,98 +28,123 @@ const sides = [
     </div>
     <div class="plan" data-plan aria-hidden="true">
       <canvas></canvas>
+      <p class="title"><span data-title></span> <strong data-area></strong></p>
       <span class="size" data-size="largura"></span>
       <span class="size" data-size="comprimento"></span>
       <span class="handle" data-handle></span>
     </div>
     <form autocomplete="off">
-      <div class="saved" data-saved hidden></div>
-      <fieldset>
-        <legend>Qual é o cômodo?</legend>
-        <div class="chips">
-          {
-            rooms.map((room, position) => (
-              <label>
-                <input type="radio" name="comodo" value={room.id} checked={position === 0} />
-                <span>{room.name}</span>
-              </label>
-            ))
-          }
-        </div>
-      </fieldset>
-      <div class="sliders">
+      <ol class="steps" data-steps>
         {
-          sides.map((side) => (
-            <label>
-              <span>
-                {side.name}
-                <output data-value={side.id} />
-              </span>
-              <input type="range" name={side.id} min="1" max="10" step="0.1" value={side.value} />
-            </label>
+          steps.map((step, position) => (
+            <li>
+              <button type="button" data-go={step.id} aria-current={position === 0 ? 'step' : undefined}>
+                <span>{position + 1}</span>
+                {step.name}
+              </button>
+            </li>
           ))
         }
-      </div>
-      <fieldset>
-        <legend>O que você quer fazer?</legend>
-        <div class="chips">
-          {
-            jobs.map((job) => (
-              <label>
-                <input type="checkbox" name="servico" value={job.id} checked={job.id === 'piso'} />
-                <span>{job.name}</span>
-              </label>
-            ))
-          }
+      </ol>
+
+      <div class="panel" data-step="medidas">
+        <div class="strip">
+          <div class="saved" role="group" aria-label="Cômodos do plano" data-saved></div>
+          <button class="more" type="button" data-add>+ Cômodo</button>
         </div>
-      </fieldset>
-      <fieldset data-only="piso">
-        <legend>Tamanho do piso</legend>
-        <div class="chips">
+        <Chips legend="Qual é o cômodo?" name="comodo" options={rooms} checked="sala" />
+        <div class="sliders">
           {
-            pieces.map((piece) => (
+            sizes.map((size) => (
               <label>
-                <input type="radio" name="peca" value={piece} checked={piece === 60} />
                 <span>
-                  {piece} × {piece} cm
+                  {size.name}
+                  <output data-value={size.id} />
                 </span>
+                <input type="range" name={size.id} min={size.min} max={size.max} step="0.1" value={size.value} />
               </label>
             ))
           }
         </div>
-      </fieldset>
-      <div class="sliders" data-only="azulejo" hidden>
-        <label>
-          <span>
-            Altura do azulejo
-            <output data-value="altura" />
-          </span>
-          <input type="range" name="altura" min="0.6" max="2.7" step="0.1" value="1.5" />
-        </label>
-      </div>
-      <div class="sum" role="status" data-sum></div>
-      <div class="actions">
-        <button class="btn btn-dark" type="button" data-add>Adicionar outro cômodo</button>
-        <button class="plain" type="button" data-remove hidden>Tirar este cômodo</button>
-      </div>
-      <fieldset>
-        <legend>Quando quer começar?</legend>
-        <div class="chips">
+        <div class="counts">
           {
-            starts.map((start) => (
-              <label>
-                <input type="radio" name="inicio" value={start.id} />
-                <span>{start.name}</span>
-              </label>
+            counts.map((count) => (
+              <div role="group" aria-label={count.name}>
+                <span>{count.name}</span>
+                <button type="button" data-count={count.id} data-by="-1" aria-label={`Menos ${count.name.toLowerCase()}`}>
+                  −
+                </button>
+                <output data-value={count.id}>1</output>
+                <button type="button" data-count={count.id} data-by="1" aria-label={`Mais ${count.name.toLowerCase()}`}>
+                  +
+                </button>
+              </div>
             ))
           }
         </div>
-      </fieldset>
-      <a class="btn" href={whatsappUrl} target="_blank" rel="noopener" data-send>
-        <WhatsAppIcon />
-        Enviar o meu plano
-      </a>
-      <p>Conta aproximada, sem descontar portas e janelas. A medida certa eu tiro na visita.</p>
+        <Chips legend="Como está hoje?" name="estado" options={states} />
+        <div class="actions">
+          <button class="btn btn-dark" type="button" data-go="servicos">Escolher os serviços</button>
+          <button class="plain" type="button" data-remove hidden>Tirar este cômodo</button>
+        </div>
+      </div>
+
+      <div class="panel" data-step="servicos" hidden>
+        <Chips legend="O que você quer fazer?" name="servico" options={jobs} checked="piso" many />
+        <div class="detail" data-only="piso">
+          <Chips
+            legend="Tamanho do piso"
+            name="peca"
+            options={pieces.map((piece) => ({ id: String(piece), name: `${piece} × ${piece} cm` }))}
+            checked="60"
+          />
+          <Chips legend="Jeito de assentar" name="paginacao" options={layouts} checked="reto" />
+          <p data-floor></p>
+        </div>
+        <div class="detail" data-only="azulejo" hidden>
+          <Chips legend="Azulejo em quais paredes?" name="paredes" options={sides} checked="todas" />
+          <div class="sliders">
+            <label>
+              <span>
+                Altura do azulejo
+                <output data-value="altura" />
+              </span>
+              <input type="range" name="altura" min="0.6" max="2.7" step="0.1" value="1.5" />
+            </label>
+          </div>
+          <p data-tile></p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-dark" type="button" data-go="resumo">Ver o resumo</button>
+        </div>
+      </div>
+
+      <div class="panel" data-step="resumo" hidden>
+        <ul class="summary" data-summary></ul>
+        <div data-supplies>
+          <h3>Conta aproximada</h3>
+          <dl data-list></dl>
+          <p>Já com a sobra dos recortes e sem as portas e janelas. A medida certa eu tiro na visita.</p>
+        </div>
+        <Chips legend="Onde vai ser?" name="tipo" options={buildings} />
+        <Chips legend="Em qual cidade?" name="cidade_obra" options={cities.map((city) => ({ id: city, name: city }))} />
+        <Chips legend="Quando quer começar?" name="inicio" options={starts} />
+        <Chips legend="E o material?" name="material" options={materials} />
+        <label class="note">
+          <span>Quer contar mais alguma coisa?</span>
+          <textarea name="recado" rows="3" maxlength="300"></textarea>
+          <small>Restam <span data-left>300</span> letras.</small>
+        </label>
+        <div class="actions">
+          <a class="btn" href={whatsappUrl} target="_blank" rel="noopener" data-send>
+            <WhatsAppIcon />
+            Enviar o meu plano
+          </a>
+          <button class="btn btn-dark" type="button" data-copy>Copiar o plano</button>
+          <button class="plain" type="button" data-reset>Começar de novo</button>
+        </div>
+        <p>O plano fica guardado só neste aparelho.</p>
+      </div>
     </form>
   </div>
 </section>
@@ -143,6 +179,7 @@ const sides = [
     grid-row: 1 / 3;
     align-self: start;
     height: min(680px, 100svh - var(--header) - 32px);
+    background: var(--cement);
     user-select: none;
   }
 
@@ -191,88 +228,248 @@ const sides = [
     cursor: grabbing;
   }
 
-  form {
-    display: grid;
-    gap: 26px;
-    align-content: start;
-    min-width: 0;
-    margin-top: 32px;
-  }
-
-  form > [hidden] {
-    display: none;
-  }
-
-  fieldset {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    margin-bottom: 10px;
-    padding: 0;
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-
-  .chips,
-  .saved,
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .chips label {
-    position: relative;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .chips input {
+  .title {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    font-weight: 600;
+    pointer-events: none;
   }
 
-  .chips span,
-  .saved :global(button) {
+  .title strong {
+    font-family: var(--display);
+    font-size: clamp(1.5rem, 3.4vw, 2.75rem);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  form {
+    min-width: 0;
+    margin-top: 28px;
+  }
+
+  .steps {
     display: grid;
-    place-items: center;
-    min-height: 46px;
-    padding: 0 15px;
-    border: 2px solid #7a8086;
-    border-radius: 6px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin: 0;
+    padding: 4px;
+    border-radius: 8px;
+    background: #cdd1d2;
+    list-style: none;
+    scroll-margin-top: calc(var(--header) + 16px);
+  }
+
+  .steps button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 5px;
     background: none;
     color: var(--ink);
     font: inherit;
-    font-weight: 600;
-    white-space: nowrap;
+    font-weight: 700;
     cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-out);
+    transition: background-color 0.16s ease, color 0.16s ease;
   }
 
-  .chips label:active span,
-  .saved :global(button:active) {
-    transform: scale(0.97);
-  }
-
-  .chips input:checked + span,
-  .saved :global([aria-pressed='true']) {
-    border-color: var(--ink);
+  .steps [aria-current] {
     background: var(--ink);
     color: #fff;
   }
 
-  .chips input:focus-visible + span {
-    outline: 3px solid var(--brick);
-    outline-offset: 3px;
+  .panel,
+  .detail {
+    display: grid;
+    gap: 26px;
+    min-width: 0;
+  }
+
+  .panel {
+    margin-top: 24px;
+  }
+
+  .panel[hidden],
+  .detail[hidden] {
+    display: none;
+  }
+
+  .detail {
+    gap: 18px;
+    padding: 20px;
+    border-radius: 8px;
+    background: #f0f1f1;
+  }
+
+  .detail > p {
+    font-weight: 700;
+  }
+
+  .strip,
+  .saved,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .saved:empty {
+    display: none;
+  }
+
+  .saved :global(button),
+  .more {
+    min-height: 46px;
+    padding: 0 14px;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .saved :global([aria-pressed='true']) {
+    border-color: var(--brick);
+  }
+
+  .more {
+    border: 2px dashed #7a8086;
+    border-radius: 6px;
+  }
+
+  .counts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .counts div {
+    display: grid;
+    grid-template-columns: 48px 1fr 48px;
+    align-items: center;
+    text-align: center;
+  }
+
+  .counts span {
+    grid-column: 1 / 4;
+    margin-bottom: 8px;
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .counts button {
+    height: 48px;
+    padding: 0;
+    border: 2px solid #7a8086;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    font: 700 1.375rem / 1 var(--body);
+    cursor: pointer;
+  }
+
+  .counts button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .counts output {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .summary {
+    display: grid;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .summary :global(li) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    align-items: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #b4b9bc;
+  }
+
+  .summary :global(p) {
+    grid-column: 1 / 3;
+  }
+
+  .summary :global(h3),
+  h3 {
+    font-size: 1.25rem;
+  }
+
+  .summary :global(button) {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  dl {
+    margin: 10px 0;
+  }
+
+  dl :global(div) {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+  }
+
+  dl :global(dd) {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .note {
+    display: grid;
+    gap: 10px;
+  }
+
+  .note > span {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #7a8086;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    color-scheme: light;
+    font: inherit;
+    resize: vertical;
+  }
+
+  small {
+    font-size: 1rem;
   }
 
   .sliders {
@@ -298,18 +495,6 @@ const sides = [
     touch-action: pan-y;
   }
 
-  .sum {
-    display: grid;
-    gap: 6px;
-  }
-
-  .sum :global(strong) {
-    font-family: var(--display);
-    font-size: clamp(2.5rem, 4.6vw, 3.75rem);
-    font-weight: 400;
-    line-height: 1;
-  }
-
   .plain {
     min-height: 46px;
     padding: 0 12px;
@@ -330,9 +515,10 @@ const sides = [
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .chips label:hover span,
-    .saved :global(button:hover) {
+    .more:hover,
+    .counts button:enabled:hover {
       border-color: var(--ink);
+      border-style: solid;
     }
   }
 
@@ -347,16 +533,27 @@ const sides = [
       z-index: 1;
       grid-column: 1;
       grid-row: auto;
-      height: clamp(230px, 38svh, 340px);
+      height: clamp(240px, 40svh, 360px);
       margin: 12px -20px 0;
-      background: var(--cement);
+    }
+
+    .title {
+      left: 20px;
+      top: 6px;
+    }
+
+    .steps {
+      scroll-margin-top: calc(var(--header) + clamp(240px, 40svh, 360px) + 8px);
+    }
+
+    .steps button {
+      font-size: 1rem;
     }
 
     form {
-      margin-top: 16px;
+      margin-top: 8px;
     }
 
-    form > .btn,
     .actions .btn {
       justify-self: stretch;
       justify-content: center;
@@ -368,6 +565,10 @@ const sides = [
     .plan {
       position: relative;
       top: 0;
+    }
+
+    .steps {
+      scroll-margin-top: calc(var(--header) + 8px);
     }
   }
 </style>

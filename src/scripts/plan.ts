@@ -10,22 +10,23 @@ import {
   MeshLambertMaterial,
   Object3D,
   PCFShadowMap,
+  Plane,
   RepeatWrapping,
   SRGBColorSpace,
   Vector3,
 } from 'three'
 import { createFurniture } from './furniture'
 import { createRandom, damp, easeOut } from './house/math'
-import type { Shape } from './planner'
+import { doorOf, has, windowOf, type Opening, type Plan } from './plan-model'
 import { createStage } from './stage'
 
-const MOST = 23
+const MOST = 33
 const COLUMNS = 17
-const ROWS = 9
+const ROWS = 12
 const TILE = [0.6, 0.3]
 const TILT = 0.66
 const TURN = -0.7
-const WALL = 0.9
+const OPENINGS = 3
 
 function tapeTexture() {
   const canvas = document.createElement('canvas')
@@ -43,7 +44,28 @@ function tapeTexture() {
   return texture
 }
 
-export function startPlan(section: HTMLElement, read: () => Shape, resize: (width: number, length: number) => void) {
+function blockTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 128
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#d8cfc4'
+  context.fillRect(0, 0, 256, 128)
+  const tones = ['#c0623a', '#b95a33', '#c66a41', '#b4552f']
+  for (let row = 0; row < 2; row++) {
+    for (let column = -1; column < 2; column++) {
+      context.fillStyle = tones[(row * 2 + column + 2) % 2 + row * 2]
+      context.fillRect(column * 128 + row * 64 + 3, row * 64 + 3, 122, 58)
+    }
+  }
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.wrapS = texture.wrapT = RepeatWrapping
+  texture.anisotropy = 8
+  return texture
+}
+
+export function startPlan(section: HTMLElement, read: () => Plan, resize: (width: number, length: number) => void) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   const plan = section.querySelector<HTMLElement>('[data-plan]')!
   const handle = section.querySelector<HTMLElement>('[data-handle]')!
@@ -52,10 +74,18 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
   const paint = (color: string) => new MeshLambertMaterial({ color })
 
   const slab = new Mesh(box, paint('#a9a69f'))
-  const wallMaterial = paint('#f3f1ec')
-  const walls = [new Mesh(box, wallMaterial), new Mesh(box, wallMaterial)]
+  const plaster = paint('#f3f1ec')
+  const clay = paint('#b95a33')
+  const blocks = [0, 1].map(() => new MeshLambertMaterial({ map: blockTexture() }))
+  const walls = [0, 1].map(() => new Mesh<BoxGeometry, MeshLambertMaterial | MeshLambertMaterial[]>(box, plaster))
+  const rough = [
+    [clay, clay, clay, clay, blocks[0], clay],
+    [blocks[1], clay, clay, clay, clay, clay],
+  ]
   const tapes = [0, 1].map(() => new Mesh(box, new MeshLambertMaterial({ map: tapeTexture() })))
-  const tiles = new InstancedMesh(box, new MeshLambertMaterial(), MOST * MOST)
+  const edges = [0, 1, 2, 3].map(() => new Plane())
+  const limits = [0, 1, 2, 3].map(() => new Plane())
+  const tiles = new InstancedMesh(box, new MeshLambertMaterial({ clippingPlanes: edges }), MOST * MOST)
   tiles.frustumCulled = false
   const facing = new InstancedMesh(box, new MeshLambertMaterial(), COLUMNS * ROWS * 2)
   facing.frustumCulled = false
@@ -71,10 +101,46 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
   const facingLevels = tint(facing, '#9fbccb', 0.07)
   const furniture = createFurniture(box)
 
+  const wood = paint('#8d5c38')
+  const frame = paint('#ffffff')
+  const glass = paint('#a8cbdc')
+  const copper = paint('#8a4b2a')
+  const assemble = (parts: [MeshLambertMaterial, number, number, number, number, number, number][]) => {
+    const group = new Group()
+    for (const [material, width, height, depth, x, y, z] of parts) {
+      const mesh = new Mesh(box, material)
+      mesh.scale.set(width, height, depth)
+      mesh.position.set(x, y, z)
+      mesh.castShadow = mesh.receiveShadow = true
+      group.add(mesh)
+    }
+    return group
+  }
+  const doors = Array.from({ length: OPENINGS }, () =>
+    assemble([
+      [frame, 1, 1, 0.08, 0, 0.5, 0.04],
+      [wood, 0.86, 0.95, 0.1, 0, 0.475, 0.05],
+      [glass, 0.07, 0.03, 0.14, 0.32, 0.48, 0.07],
+    ]),
+  )
+  const windows = Array.from({ length: OPENINGS }, () =>
+    assemble([
+      [frame, 1, 1, 0.09, 0, 0.5, 0.045],
+      [glass, 0.41, 0.86, 0.1, -0.23, 0.5, 0.05],
+      [glass, 0.41, 0.86, 0.1, 0.23, 0.5, 0.05],
+    ]),
+  )
+  const pipes = assemble([
+    [copper, 1, 0.05, 0.05, 0, 0.6, 0.06],
+    [copper, 0.05, 1.5, 0.05, -0.3, 1.3, 0.06],
+    [copper, 0.05, 0.6, 0.05, 0.05, 0.9, 0.06],
+  ])
+
   const room = new Group()
   room.rotation.y = TURN
-  room.add(slab, ...walls, ...tapes, tiles, facing, furniture.root)
+  room.add(slab, ...walls, ...tapes, tiles, facing, furniture.root, ...doors, ...windows, pipes)
   for (const mesh of [slab, ...walls, tiles, facing]) mesh.castShadow = mesh.receiveShadow = true
+  tiles.castShadow = false
   const view = new Group()
   view.rotation.x = TILT
   view.add(room)
@@ -86,8 +152,8 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
   let high = 1
   let across = read().width
   let deep = read().length
-  let wall = WALL
-  let piece = read().piece
+  let wall = read().ceiling
+  let pattern = ''
   let scale = 0
   let dragging = false
 
@@ -117,10 +183,34 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
     return true
   }
 
+  const hang = (group: Group, { width, height, sill }: Opening, side: number, along: number, most: number) => {
+    group.visible = true
+    group.scale.set(Math.min(width, most), Math.min(height, wall - sill), 1)
+    group.rotation.y = side ? Math.PI / 2 : 0
+    group.position.set(side ? -across / 2 : along, sill, side ? along : -deep / 2)
+  }
+
+  const placeOpenings = (current: Plan) => {
+    for (const group of [...doors, ...windows]) group.visible = false
+    const door = doorOf(current.room)
+    if (current.doors) hang(doors[0], door, 0, across / 2 - 0.14 - door.width / 2, across * 0.8)
+    const beside = [
+      ...windows.slice(0, current.windows).map((group) => ({ group, opening: windowOf(current.room) })),
+      ...doors.slice(1, current.doors).map((group) => ({ group, opening: door })),
+    ]
+    const slot = deep / beside.length
+    beside.forEach(({ group, opening }, index) => hang(group, opening, 1, -deep / 2 + slot * (index + 0.5), slot * 0.86))
+  }
+
   const draw = (delta: number) => {
-    const { room: kind, width: goalAcross, length: goalDeep, piece: goalPiece, tile } = read()
-    if (goalPiece !== piece) {
-      piece = goalPiece
+    const current = read()
+    const { room: kind, width: goalAcross, length: goalDeep, ceiling: goalWall, layout } = current
+    const piece = has(current, 'piso') ? current.piece / 100 : 0
+    const tile = has(current, 'azulejo') ? current.height : 0
+    const diagonal = layout === 'diagonal'
+    const nextPattern = `${piece} ${layout}`
+    if (nextPattern !== pattern) {
+      pattern = nextPattern
       for (let index = 0; index < levels.length; index++) {
         levels[index] = -((index % MOST) + Math.floor(index / MOST)) * 0.07
       }
@@ -129,17 +219,17 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
     deep = calm ? goalDeep : damp(deep, goalDeep, 14, delta)
     if (Math.abs(across - goalAcross) < 0.002) across = goalAcross
     if (Math.abs(deep - goalDeep) < 0.002) deep = goalDeep
-    const goalWall = Math.max(WALL, tile ? tile + 0.06 : 0)
     wall = calm ? goalWall : damp(wall, goalWall, 9, delta)
     if (Math.abs(wall - goalWall) < 0.002) wall = goalWall
-    const tall = Math.max(goalWall, furniture.arrange(kind, across, deep))
-    const goalScale = fit(tall)
+    furniture.arrange(kind, across, deep)
+    placeOpenings(current)
+    const goalScale = fit(goalWall)
     if (!dragging) scale = calm || !scale ? goalScale : damp(scale, goalScale, 7, delta)
     if (Math.abs(scale - goalScale) < 0.02) scale = goalScale
     let moving = wall !== goalWall || across !== goalAcross || deep !== goalDeep || (!dragging && scale !== goalScale)
 
     view.scale.setScalar(scale)
-    view.position.set(wide / 2, -high / 2 - tall * scale * 0.32, 0)
+    view.position.set(wide / 2, -high / 2 - wall * scale * 0.36, 0)
     room.position.set(0, 0, 0)
     const left = -across / 2
     const back = -deep / 2
@@ -150,6 +240,15 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
     walls[0].position.set(0, wall / 2 - 0.07, back - 0.06)
     walls[1].scale.set(0.12, wall + 0.14, deep + 0.12)
     walls[1].position.set(left - 0.06, wall / 2 - 0.07, 0.06)
+    const raw = has(current, 'parede') && !has(current, 'reboco')
+    walls.forEach((mesh, side) => {
+      mesh.material = raw ? rough[side] : plaster
+      blocks[side].map!.repeat.set((side ? deep : across) / 0.8, wall / 0.4)
+    })
+    pipes.visible = has(current, 'cano')
+    pipes.position.set(0, 0, back)
+    pipes.scale.x = across * 0.96
+    pipes.children.slice(1).forEach((pipe) => (pipe.scale.x = 0.05 / pipes.scale.x))
     tapes[0].scale.set(across, 0.02, 0.16)
     tapes[0].position.set(0, 0.02, -back + 0.3)
     tapes[1].scale.set(deep, 0.02, 0.16)
@@ -161,20 +260,35 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
     })
 
     for (let index = 0; index < levels.length; index++) {
-      const startX = (index % MOST) * piece
-      const startZ = Math.floor(index / MOST) * piece
-      const width = Math.min(piece, across - startX)
-      const length = Math.min(piece, deep - startZ)
-      const inside = piece > 0 && width > 0.01 && length > 0.01
+      const column = index % MOST
+      const row = Math.floor(index / MOST)
+      let x = left + column * piece
+      let z = back + row * piece
+      let width = Math.min(piece, across / 2 - x)
+      let length = Math.min(piece, deep / 2 - z)
+      let inside = piece > 0 && width > 0.01 && length > 0.01
+      if (diagonal) {
+        const aside = (column - (MOST - 1) / 2) * piece * Math.SQRT1_2
+        const ahead = (row - (MOST - 1) / 2) * piece * Math.SQRT1_2
+        x = aside - ahead
+        z = aside + ahead
+        width = length = piece
+        inside = piece > 0 && Math.abs(x) < across / 2 + piece * 0.7 && Math.abs(z) < deep / 2 + piece * 0.7
+      } else {
+        x += width / 2
+        z += length / 2
+      }
       if (settle(levels, index, inside, 0, delta)) moving = true
       const shown = inside && levels[index] > 0
       const away = 1 - easeOut(Math.max(levels[index], 0))
-      dummy.position.set(left + startX + width / 2, away * 1.2, back + startZ + length / 2)
+      dummy.position.set(x, away * 1.2, z)
+      dummy.rotation.y = diagonal ? -Math.PI / 4 : 0
       dummy.scale.set(shown ? width - 0.014 : 0, shown ? 0.035 : 0, shown ? length - 0.014 : 0)
       dummy.updateMatrix()
       tiles.setMatrixAt(index, dummy.matrix)
     }
     tiles.instanceMatrix.needsUpdate = true
+    dummy.rotation.y = 0
 
     for (let index = 0; index < facingLevels.length; index++) {
       const side = index % 2
@@ -185,7 +299,7 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
       const bottom = row * TILE[1]
       const width = Math.min(TILE[0], (side ? deep : across) - start)
       const height = Math.min(TILE[1], tile - bottom)
-      const inside = width > 0.01 && height > 0.01
+      const inside = width > 0.01 && height > 0.01 && (!side || current.walls === 'todas')
       if (settle(facingLevels, index, inside, column * 0.05 + row * 0.12, delta)) moving = true
       const shown = inside && facingLevels[index] > 0
       const away = (1 - easeOut(Math.max(facingLevels[index], 0))) * 0.8 + 0.012
@@ -199,6 +313,11 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
     facing.instanceMatrix.needsUpdate = true
 
     view.updateMatrixWorld(true)
+    limits[0].setComponents(1, 0, 0, across / 2)
+    limits[1].setComponents(-1, 0, 0, across / 2)
+    limits[2].setComponents(0, 0, 1, deep / 2)
+    limits[3].setComponents(0, 0, -1, deep / 2)
+    edges.forEach((edge, index) => edge.copy(limits[index]).applyMatrix4(room.matrixWorld))
     pin(labels[0], 0, 0, -back + 0.5)
     pin(labels[1], -left + 0.5, 0, 0)
     pin(handle, -left, 0.02, -back)
@@ -214,6 +333,7 @@ export function startPlan(section: HTMLElement, read: () => Shape, resize: (widt
     },
     draw,
   )
+  stage.renderer.localClippingEnabled = true
   stage.renderer.shadowMap.enabled = true
   stage.renderer.shadowMap.type = PCFShadowMap
   const sun = new DirectionalLight('#fff6e8', 2.1)

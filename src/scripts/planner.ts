@@ -1,140 +1,170 @@
 import { whatsappLink } from '../data/contact'
-import { jobs, rooms, starts, type RoomId } from '../data/planner'
+import { rooms, type RoomId } from '../data/planner'
 import { whenNear } from './near'
+import {
+  createOrder,
+  createPlan,
+  figuresOf,
+  floorOf,
+  format,
+  has,
+  listOf,
+  MOST_OPENINGS,
+  MOST_ROOMS,
+  nameOf,
+  NOTE_LENGTH,
+  planText,
+  restore,
+  sizeOf,
+  sizeText,
+  workText,
+  type Order,
+  type Plan,
+} from './plan-model'
 
-interface Plan {
-  room: RoomId
-  width: number
-  length: number
-  jobs: string[]
-  piece: number
-  height: number
-  measured: boolean
-}
-
-export interface Shape {
-  room: RoomId
-  width: number
-  length: number
-  piece: number
-  tile: number
-}
-
-const SPARE = 1.1
-const MOST_ROOMS = 6
+const STORE = 'plano-da-obra'
 
 const section = document.querySelector<HTMLElement>('[data-planner]')
 
 if (section) {
   const form = section.querySelector('form')!
-  const saved = section.querySelector<HTMLElement>('[data-saved]')!
-  const sum = section.querySelector<HTMLElement>('[data-sum]')!
-  const add = section.querySelector<HTMLButtonElement>('[data-add]')!
-  const remove = section.querySelector<HTMLButtonElement>('[data-remove]')!
-  const send = section.querySelector<HTMLAnchorElement>('[data-send]')!
+  const part = <Kind extends HTMLElement = HTMLElement>(name: string) => section.querySelector<Kind>(`[data-${name}]`)!
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement & RadioNodeList
   const services = [...form.querySelectorAll<HTMLInputElement>('[name="servico"]')]
-  const format = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+  const tabs = [...section.querySelectorAll<HTMLButtonElement>('[data-go]')]
+  const add = part<HTMLButtonElement>('add')
+  const remove = part<HTMLButtonElement>('remove')
+  const copy = part<HTMLButtonElement>('copy')
 
-  const sizeOf = (room: RoomId) => rooms.find(({ id }) => id === room)!.size
-
-  const createPlan = (room: RoomId): Plan => {
-    const [width, length] = sizeOf(room)
-    return { room, width, length, jobs: ['piso'], piece: 60, height: 1.5, measured: false }
-  }
-
-  const plans = [createPlan('sala')]
+  let plans: Plan[] = [createPlan('sala')]
+  let order: Order = createOrder()
   let current = 0
 
-  const nameOf = (plan: Plan) => rooms.find(({ id }) => id === plan.room)!.name
-  const floorOf = (plan: Plan) => plan.width * plan.length
-  const edgeOf = (plan: Plan) => (plan.width + plan.length) * 2
-  const has = (plan: Plan, job: string) => plan.jobs.includes(job)
-
-  const sumLines = (plan: Plan) => {
-    const lines: string[] = []
-    if (has(plan, 'piso')) {
-      const needed = floorOf(plan) * SPARE
-      const count = Math.ceil(needed / (plan.piece / 100) ** 2 - 0.001)
-      lines.push(`Piso: ${format(needed)} m² com 10% de sobra, ou ${count} peças de ${plan.piece} × ${plan.piece} cm.`)
-      if (!has(plan, 'azulejo')) lines.push(`Rodapé: ${format(edgeOf(plan))} m.`)
+  const load = () => {
+    try {
+      const saved = restore(localStorage.getItem(STORE))
+      if (saved) ({ plans, order } = saved)
+    } catch {
+      return
     }
-    if (has(plan, 'azulejo')) {
-      lines.push(`Azulejo: ${format(edgeOf(plan) * plan.height * SPARE)} m² com 10% de sobra.`)
-    }
-    if (plans.length > 1) {
-      const total = plans.reduce((area, item) => area + floorOf(item), 0)
-      lines.push(`Os ${plans.length} cômodos somam ${format(total)} m².`)
-    }
-    return lines
   }
 
-  const describe = (plan: Plan) => {
-    const work = jobs
-      .filter(({ id }) => has(plan, id))
-      .map(({ id, message }) => {
-        if (id === 'piso') return `${message} com peças de ${plan.piece} × ${plan.piece} cm`
-        if (id === 'azulejo') return `${message} até ${format(plan.height)} m de altura`
-        return message
+  const store = () => {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ plans, order }))
+    } catch {
+      return
+    }
+  }
+
+  const create = <Tag extends keyof HTMLElementTagNameMap>(tag: Tag, text: string) => {
+    const element = document.createElement(tag)
+    element.textContent = text
+    return element
+  }
+
+  const showRooms = () => {
+    const buttons = plans.map((plan, index) => {
+      const button = create('button', nameOf(plans, index))
+      button.type = 'button'
+      button.setAttribute('aria-pressed', String(index === current))
+      button.addEventListener('click', () => {
+        choose(index)
+        part('saved').querySelectorAll('button')[index].focus({ preventScroll: true })
       })
-    const size = `${nameOf(plan)}, ${format(plan.width)} × ${format(plan.length)} m (${format(floorOf(plan))} m²)`
-    return work.length ? `${size}: ${work.join(', ')}` : size
+      return button
+    })
+    part('saved').replaceChildren(...buttons)
   }
 
-  const message = () => {
-    const list = plans.map((plan, index) => (plans.length > 1 ? `${index + 1}. ` : '') + describe(plan))
-    const start = starts.find(({ id }) => id === field('inicio').value)
-    const ending = `${start ? `${start.message} ` : ''}Pode me passar um orçamento?`
-    return ['Olá, Edson! Planejei a minha obra no site.', list.join('\n'), ending].join('\n\n')
+  const showSummary = () => {
+    part('summary').replaceChildren(
+      ...plans.map((plan, index) => {
+        const item = document.createElement('li')
+        const edit = create('button', 'Mudar')
+        edit.type = 'button'
+        edit.setAttribute('aria-label', `Mudar ${nameOf(plans, index)}`)
+        edit.addEventListener('click', () => {
+          choose(index)
+          go('medidas')
+        })
+        item.append(create('h3', nameOf(plans, index)), edit, create('p', `${sizeText(plan)}.`), create('p', `Serviço: ${workText(plan)}.`))
+        return item
+      }),
+    )
+    const list = listOf(plans)
+    part('supplies').hidden = !list.length
+    part('list').replaceChildren(
+      ...list.map(({ name, amount }) => {
+        const row = document.createElement('div')
+        row.append(create('dt', name), create('dd', amount))
+        return row
+      }),
+    )
   }
 
   const show = () => {
     const plan = plans[current]
-    const sizes = { largura: plan.width, comprimento: plan.length, altura: plan.height }
-    for (const [name, value] of Object.entries(sizes)) {
+    const values = {
+      largura: `${format(plan.width)} m`,
+      comprimento: `${format(plan.length)} m`,
+      teto: `${format(plan.ceiling)} m`,
+      altura: `${format(plan.height)} m`,
+      portas: String(plan.doors),
+      janelas: String(plan.windows),
+    }
+    for (const [name, text] of Object.entries(values)) {
       section.querySelectorAll(`[data-value="${name}"], [data-size="${name}"]`).forEach((label) => {
-        label.textContent = `${format(value)} m`
+        label.textContent = text
       })
     }
-    form.querySelectorAll<HTMLElement>('[data-only]').forEach((part) => {
-      part.hidden = !has(plan, part.dataset.only!)
+    form.querySelectorAll<HTMLElement>('[data-only]').forEach((group) => {
+      group.hidden = !has(plan, group.dataset.only!)
     })
-
-    const area = document.createElement('strong')
-    area.textContent = `${format(floorOf(plan))} m²`
-    const lines = sumLines(plan).map((text) => {
-      const line = document.createElement('span')
-      line.textContent = text
-      return line
+    form.querySelectorAll<HTMLButtonElement>('[data-count]').forEach((button) => {
+      const count = button.dataset.count === 'portas' ? plan.doors : plan.windows
+      button.disabled = button.dataset.by === '1' ? count >= MOST_OPENINGS : count <= 0
     })
-    sum.replaceChildren(area, ...lines)
+    const { floor, count, tile } = figuresOf(plan)
+    part('floor').textContent = `${format(floor)} m² com a sobra, ou ${count} peças.`
+    part('tile').textContent = `${format(tile)} m² com a sobra.`
+    part('title').textContent = nameOf(plans, current)
+    part('area').textContent = `${format(floorOf(plan))} m²`
 
-    saved.hidden = plans.length < 2
-    saved.replaceChildren(
-      ...plans.map((item, index) => {
-        const button = document.createElement('button')
-        button.type = 'button'
-        button.textContent = `${nameOf(item)} ${format(floorOf(item))} m²`
-        button.setAttribute('aria-pressed', String(index === current))
-        button.addEventListener('click', () => {
-          choose(index)
-          saved.querySelectorAll('button')[index].focus({ preventScroll: true })
-        })
-        return button
-      }),
-    )
+    showRooms()
+    showSummary()
     remove.hidden = plans.length < 2
     add.hidden = plans.length >= MOST_ROOMS
-    send.href = whatsappLink(message())
+    part('left').textContent = String(NOTE_LENGTH - order.note.length)
+    part<HTMLAnchorElement>('send').href = whatsappLink(
+      `Olá, Edson! Planejei a minha obra no site.\n\n${planText(plans, order)}\n\nPode me passar um orçamento?`,
+    )
+    section.dispatchEvent(new Event('plan'))
   }
+
 
   const fill = () => {
     const plan = plans[current]
-    field('comodo').value = plan.room
-    field('largura').value = String(plan.width)
-    field('comprimento').value = String(plan.length)
-    field('altura').value = String(plan.height)
-    field('peca').value = String(plan.piece)
+    field('altura').max = String(plan.ceiling)
+    const values = {
+      comodo: plan.room,
+      largura: plan.width,
+      comprimento: plan.length,
+      teto: plan.ceiling,
+      altura: plan.height,
+      peca: plan.piece,
+      paginacao: plan.layout,
+      paredes: plan.walls,
+      tipo: order.building,
+      cidade_obra: order.city,
+      inicio: order.start,
+      material: order.material,
+      recado: order.note,
+    }
+    for (const [name, value] of Object.entries(values)) field(name).value = String(value)
+    form.querySelectorAll<HTMLInputElement>('[name="estado"]').forEach((input) => {
+      input.checked = input.value === plan.state
+    })
     for (const input of services) input.checked = has(plan, input.value)
   }
 
@@ -142,66 +172,121 @@ if (section) {
     current = index
     fill()
     show()
-    section.dispatchEvent(new Event('plan'))
   }
 
-  form.addEventListener('input', (event) => {
+  const go = (step: string) => {
+    tabs.forEach((tab) => {
+      if (tab.dataset.go === step && tab.closest('ol')) tab.setAttribute('aria-current', 'step')
+      else tab.removeAttribute('aria-current')
+    })
+    form.querySelectorAll<HTMLElement>('[data-step]').forEach((panel) => {
+      panel.hidden = panel.dataset.step !== step
+    })
+    part('steps').scrollIntoView({ block: 'nearest' })
+  }
+
+  const read = () => {
     const plan = plans[current]
-    const { name } = event.target as HTMLInputElement
-    if (name === 'comodo') {
-      plan.room = field('comodo').value as RoomId
-      if (!plan.measured) [plan.width, plan.length] = sizeOf(plan.room)
+    const room = field('comodo').value as RoomId
+    if (room !== plan.room) {
+      plan.room = room
+      if (!plan.measured) [plan.width, plan.length] = sizeOf(room)
       fill()
     }
-    if (name === 'largura' || name === 'comprimento') plan.measured = true
+    if (plan.width !== field('largura').valueAsNumber || plan.length !== field('comprimento').valueAsNumber) {
+      plan.measured = true
+    }
     plan.width = field('largura').valueAsNumber
     plan.length = field('comprimento').valueAsNumber
+    plan.ceiling = field('teto').valueAsNumber
+    field('altura').max = String(plan.ceiling)
     plan.height = field('altura').valueAsNumber
+    plan.state = field('estado').value
     plan.piece = Number(field('peca').value)
+    plan.layout = field('paginacao').value
+    plan.walls = field('paredes').value
     plan.jobs = services.filter(({ checked }) => checked).map(({ value }) => value)
+    order = {
+      building: field('tipo').value,
+      city: field('cidade_obra').value,
+      start: field('inicio').value,
+      material: field('material').value,
+      note: field('recado').value,
+    }
     show()
-    section.dispatchEvent(new Event('plan'))
-  })
+    store()
+  }
+
+  form.addEventListener('input', read)
   form.addEventListener('submit', (event) => event.preventDefault())
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      go(tab.dataset.go!)
+      part('steps').querySelector<HTMLElement>('[aria-current]')!.focus({ preventScroll: true })
+    })
+  })
+
+  form.querySelectorAll<HTMLButtonElement>('[data-count]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const key = button.dataset.count === 'portas' ? 'doors' : 'windows'
+      const plan = plans[current]
+      plan[key] = Math.min(MOST_OPENINGS, Math.max(0, plan[key] + Number(button.dataset.by)))
+      show()
+      store()
+    })
+  })
 
   add.addEventListener('click', () => {
-    const next = rooms.find(({ id }) => !plans.some(({ room }) => room === id)) ?? rooms[0]
+    const next = rooms.find(({ id }) => !plans.some(({ room }) => room === id)) ?? rooms[1]
     plans.push(createPlan(next.id))
     choose(plans.length - 1)
-    field('comodo').forEach((input) => {
-      if ((input as HTMLInputElement).checked) (input as HTMLInputElement).focus({ preventScroll: true })
-    })
-    section.scrollIntoView({ block: 'start' })
+    store()
+    go('medidas')
   })
 
   remove.addEventListener('click', () => {
     plans.splice(current, 1)
     choose(Math.min(current, plans.length - 1))
+    store()
     add.focus({ preventScroll: true })
   })
 
-  const shape = (): Shape => {
-    const plan = plans[current]
-    return {
-      room: plan.room,
-      width: plan.width,
-      length: plan.length,
-      piece: has(plan, 'piso') ? plan.piece / 100 : 0,
-      tile: has(plan, 'azulejo') ? plan.height : 0,
+  copy.addEventListener('click', async () => {
+    const label = copy.textContent
+    try {
+      await navigator.clipboard.writeText(planText(plans, order).replaceAll('*', ''))
+      copy.textContent = 'Copiado'
+    } catch {
+      copy.textContent = 'Não deu para copiar'
     }
-  }
+    setTimeout(() => (copy.textContent = label), 2200)
+  })
+
+  part('reset').addEventListener('click', () => {
+    plans = [createPlan('sala')]
+    order = createOrder()
+    choose(0)
+    try {
+      localStorage.removeItem(STORE)
+    } catch {
+      return
+    } finally {
+      go('medidas')
+    }
+  })
 
   const resize = (width: number, length: number) => {
     field('largura').value = String(width)
     field('comprimento').value = String(length)
-    field('largura').dispatchEvent(new Event('input', { bubbles: true }))
+    read()
   }
 
   whenNear(section, () => {
+    load()
     fill()
     show()
     import('./plan')
-      .then(({ startPlan }) => startPlan(section, shape, resize))
-      .catch(() => section.querySelector('[data-plan]')!.remove())
+      .then(({ startPlan }) => startPlan(section, () => plans[current], resize))
+      .catch(() => part('plan').remove())
   })
 }

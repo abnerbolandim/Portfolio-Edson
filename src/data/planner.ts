@@ -20,7 +20,35 @@ export const jobs = [
   { id: 'telhado', name: 'Telhado', message: 'telhado' },
 ] as const
 
+export const states = [
+  { id: 'nova', name: 'Obra nova', message: 'obra nova' },
+  { id: 'contrapiso', name: 'No contrapiso', message: 'está no contrapiso' },
+  { id: 'velho', name: 'Já tem revestimento', message: 'já tem revestimento antigo' },
+] as const
+
 export const pieces = [45, 60, 80] as const
+
+export const layouts = [
+  { id: 'reto', name: 'Reto' },
+  { id: 'diagonal', name: 'Diagonal' },
+] as const
+
+export const sides = [
+  { id: 'todas', name: 'Todas as paredes' },
+  { id: 'uma', name: 'Só a do fundo' },
+] as const
+
+export const buildings = [
+  { id: 'casa', name: 'Casa', message: 'uma casa' },
+  { id: 'apartamento', name: 'Apartamento', message: 'um apartamento' },
+  { id: 'empresa', name: 'Empresa', message: 'uma empresa' },
+  { id: 'condominio', name: 'Condomínio', message: 'um condomínio' },
+] as const
+
+export const materials = [
+  { id: 'tenho', name: 'Já comprei', message: 'Já comprei o material.' },
+  { id: 'falta', name: 'Ainda não comprei', message: 'Ainda não comprei o material.' },
+] as const
 
 export const starts = [
   { id: 'logo', name: 'O quanto antes', message: 'Quero começar o quanto antes.' },
