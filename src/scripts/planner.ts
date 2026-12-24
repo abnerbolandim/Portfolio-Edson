@@ -1,7 +1,10 @@
 import { whatsappLink } from '../data/contact'
 import { rooms, type RoomId } from '../data/planner'
 import { whenNear } from './near'
+import { say, shareLink } from './share'
 import {
+  boxKinds,
+  boxOf,
   createOrder,
   createPlan,
   figuresOf,
@@ -98,7 +101,12 @@ if (section) {
         return item
       }),
     )
-    const list = listOf(plans)
+    const list = listOf(plans, order)
+    const kinds = list.map(({ kind }) => kind)
+    part('boxes').hidden = !kinds.some(Boolean)
+    section.querySelectorAll<HTMLElement>('[data-box]').forEach((label) => {
+      label.hidden = !kinds.includes(label.dataset.box)
+    })
     part('supplies').hidden = !list.length
     part('list').replaceChildren(
       ...list.map(({ name, amount }) => {
@@ -187,6 +195,9 @@ if (section) {
     pick('inicio', order.start)
     pick('material', order.material)
     for (const [name, value] of Object.entries(values)) field(name).value = String(value)
+    for (const kind of boxKinds) {
+      field(`caixa_${kind}`).value = order.boxes[kind] ? String(order.boxes[kind]).replace('.', ',') : ''
+    }
     for (const input of services) input.checked = has(plan, input.value)
   }
 
@@ -236,6 +247,9 @@ if (section) {
       start: field('inicio').value,
       material: field('material').value,
       note: field('recado').value,
+      boxes: Object.fromEntries(
+        boxKinds.map((kind) => [kind, boxOf(parseFloat(field(`caixa_${kind}`).value.replace(',', '.')))]),
+      ),
     }
     show()
     store()
@@ -275,12 +289,6 @@ if (section) {
     add.focus({ preventScroll: true })
   })
 
-  const say = (button: HTMLElement, text: string) => {
-    button.dataset.label ??= button.textContent!
-    button.textContent = text
-    setTimeout(() => (button.textContent = button.dataset.label!), 2200)
-  }
-
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(planText(plans, order).replaceAll('*', ''))
@@ -306,19 +314,7 @@ if (section) {
   })
   house?.addEventListener('change', () => setTimeout(showCarry))
 
-  part('share').addEventListener('click', async () => {
-    const url = linkOf(plans, order)
-    const touch = matchMedia('(pointer: coarse)').matches
-    try {
-      if (touch && navigator.share) await navigator.share({ title: 'Plano da obra', url })
-      else {
-        await navigator.clipboard.writeText(url)
-        say(part('share'), 'Link copiado')
-      }
-    } catch (error) {
-      if ((error as Error).name !== 'AbortError') say(part('share'), 'Não deu para compartilhar')
-    }
-  })
+  part('share').addEventListener('click', () => shareLink(part('share'), { title: 'Plano da obra', url: linkOf(plans, order) }))
 
   part('reset').addEventListener('click', () => {
     plans = [createPlan('sala')]

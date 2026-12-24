@@ -137,6 +137,17 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
         <div data-supplies>
           <h3>Conta aproximada</h3>
           <dl data-list></dl>
+          <div class="boxes" data-boxes>
+            <p>Quantos m² vêm em cada caixa? Está na embalagem.</p>
+            {
+              [...pieces.map((piece) => [piece, `Piso ${piece} × ${piece}`]), ['azulejo', 'Azulejo']].map(([kind, name]) => (
+                <label data-box={kind}>
+                  <span>{name}</span>
+                  <input name={`caixa_${kind}`} inputmode="decimal" maxlength="5" autocomplete="off" placeholder="m²" />
+                </label>
+              ))
+            }
+          </div>
           <p>Já com a sobra dos recortes e sem as portas e janelas. A medida certa eu tiro na visita.</p>
         </div>
         <Chips legend="Onde vai ser?" name="tipo" options={buildings} />
@@ -458,6 +469,45 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
     margin: 0;
     font-weight: 700;
     text-align: right;
+  }
+
+  .boxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin: 16px 0;
+  }
+
+  .boxes[hidden],
+  .boxes label[hidden] {
+    display: none;
+  }
+
+  .boxes p {
+    width: 100%;
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .boxes label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .boxes input {
+    width: 84px;
+    height: 48px;
+    padding: 0 12px;
+    border: 2px solid #7a8086;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .boxes input::placeholder {
+    color: #62686e;
   }
 
   .note {

@@ -40,6 +40,7 @@ export interface Order {
   start: string
   material: string
   note: string
+  boxes: Record<string, number>
 }
 
 export interface Opening {
@@ -85,7 +86,12 @@ export const createPlan = (room: RoomId): Plan => {
   }
 }
 
-export const createOrder = (): Order => ({ building: '', city: '', start: '', material: '', note: '' })
+export const boxKinds = [...pieces.map(String), 'azulejo']
+
+export const createOrder = (): Order => ({ building: '', city: '', start: '', material: '', note: '', boxes: {} })
+
+export const boxOf = (value: unknown) =>
+  typeof value === 'number' && value >= 0.2 && value <= 10 ? Math.round(value * 100) / 100 : 0
 
 export const nameOf = (plans: Plan[], index: number) => {
   const { room } = plans[index]
@@ -124,24 +130,37 @@ export const figuresOf = (plan: Plan) => {
   }
 }
 
-export const listOf = (plans: Plan[]) => {
+const plural = (count: number, one: string, many: string) => (count ? `${count} ${count > 1 ? many : one}` : '')
+
+const boxText = (area: number, box: number | undefined) =>
+  box ? plural(Math.ceil(area / box - 0.001), 'caixa', 'caixas') : ''
+
+export const listOf = (plans: Plan[], { boxes }: Order) => {
   const all = plans.map((plan) => ({ plan, ...figuresOf(plan) }))
   const total = (key: 'skirting' | 'tile' | 'wall' | 'plaster') => all.reduce((sum, item) => sum + item[key], 0)
-  const list = pieces.flatMap((piece) => {
+  const list: { name: string; amount: string; kind?: string }[] = pieces.flatMap((piece) => {
     const same = all.filter((item) => item.plan.piece === piece && item.floor)
     if (!same.length) return []
     const area = same.reduce((sum, { floor }) => sum + floor, 0)
     const count = same.reduce((sum, item) => sum + item.count, 0)
-    return [{ name: `Piso ${piece} × ${piece} cm`, amount: `${format(area)} m² (${count} peças)` }]
+    const packed = boxText(area, boxes[piece])
+    return [
+      {
+        name: `Piso ${piece} × ${piece} cm`,
+        amount: `${format(area)} m² (${packed && `${packed}, `}${count} peças)`,
+        kind: String(piece),
+      },
+    ]
   })
   if (total('skirting')) list.push({ name: 'Rodapé', amount: `${format(total('skirting'))} m` })
-  if (total('tile')) list.push({ name: 'Azulejo', amount: `${format(total('tile'))} m²` })
+  if (total('tile')) {
+    const packed = boxText(total('tile'), boxes.azulejo)
+    list.push({ name: 'Azulejo', amount: `${format(total('tile'))} m²${packed && ` (${packed})`}`, kind: 'azulejo' })
+  }
   if (total('wall')) list.push({ name: 'Parede nova', amount: `${format(total('wall'))} m²` })
   if (total('plaster')) list.push({ name: 'Reboco', amount: `${format(total('plaster'))} m²` })
   return list
 }
-
-const plural = (count: number, one: string, many: string) => (count ? `${count} ${count > 1 ? many : one}` : '')
 
 export const sizeText = (plan: Plan) =>
   [
@@ -180,7 +199,7 @@ export const workText = (plan: Plan) =>
 
 export const planText = (plans: Plan[], order: Order) => {
   const list = plans.map((plan, index) => `*${nameOf(plans, index)}:* ${sizeText(plan)}.\nServiço: ${workText(plan)}.`)
-  const supplies = listOf(plans).map(({ name, amount }) => `${name}: ${amount}`)
+  const supplies = listOf(plans, order).map(({ name, amount }) => `${name}: ${amount}`)
   const building = buildings.find(({ id }) => id === order.building)
   const details = [
     building || order.city
@@ -241,6 +260,7 @@ export const restore = (text: string | null) => {
       start: option<string>(saved.order.start, ids(starts), ''),
       material: option<string>(saved.order.material, ids(materials), ''),
       note: typeof saved.order.note === 'string' ? saved.order.note.slice(0, NOTE_LENGTH) : '',
+      boxes: Object.fromEntries(boxKinds.map((kind) => [kind, boxOf(saved.order.boxes?.[kind])])),
     }
     return { plans, order }
   } catch {
