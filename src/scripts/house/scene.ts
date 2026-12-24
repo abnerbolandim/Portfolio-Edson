@@ -321,6 +321,10 @@ export async function startHouse(root: HTMLElement) {
   texts.forEach((text) => sizes.observe(text))
   document.fonts.ready.then(resize)
   document.addEventListener('visibilitychange', wake)
+  canvas.addEventListener('webglcontextrestored', () => {
+    renderer.shadowMap.needsUpdate = true
+    wake()
+  })
   new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting
     wake()

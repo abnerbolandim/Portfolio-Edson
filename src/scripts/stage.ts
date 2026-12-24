@@ -56,6 +56,10 @@ export function createStage(
     wake()
   }).observe(box)
   document.addEventListener('visibilitychange', wake)
+  canvas.addEventListener('webglcontextrestored', () => {
+    renderer.shadowMap.needsUpdate = true
+    wake()
+  })
 
   return { scene, camera, renderer, wake }
 }
