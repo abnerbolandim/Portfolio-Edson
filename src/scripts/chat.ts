@@ -103,20 +103,22 @@ document.addEventListener(
   true,
 )
 
-document.querySelectorAll<HTMLElement>('[data-phone]').forEach((cover) => {
-  cover.addEventListener('click', () => {
+const reveal = document.querySelector<HTMLElement>('[data-phone]')
+const place = document.querySelector<HTMLElement>('[data-number]')
+if (reveal && place) {
+  reveal.addEventListener('click', () => {
     verify(() => {
       const number = digits()
       const link = document.createElement('a')
-      link.className = cover.className
       link.href = `tel:+${number}`
       link.textContent = `(${number.slice(2, 4)}) ${number.slice(4, 9)}-${number.slice(9)}`
-      for (const { name } of cover.attributes) if (name.startsWith('data-astro')) link.setAttribute(name, '')
-      cover.replaceWith(link)
-      link.focus({ preventScroll: true })
+      place.replaceChildren(link)
+      place.hidden = false
+      reveal.remove()
+      link.focus()
     })
   })
-})
+}
 
 const page = document.querySelector<HTMLAnchorElement>('[data-chat-page]')
 if (page && new URLSearchParams(location.search).get('text')) page.search = location.search
