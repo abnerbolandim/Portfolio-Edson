@@ -1,0 +1,33 @@
+---
+const year = new Date().getFullYear()
+---
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p>© {year} Edson Bolandim · Obras e Reformas</p>
+    <p>
+      Site feito por <a href="https://abnerbolandim.vercel.app" target="_blank" rel="noopener">Abner Bolandim</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--line);
+    padding: 28px 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+
+  .footer a {
+    color: var(--text);
+    text-underline-offset: 3px;
+  }
+</style>

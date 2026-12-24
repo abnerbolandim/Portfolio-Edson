@@ -1,0 +1,81 @@
+---
+import WhatsAppIcon from './WhatsAppIcon.astro'
+import { whatsappUrl } from '../data/contact'
+
+const links = [
+  { href: '#servicos', label: 'Serviços' },
+  { href: '#como-funciona', label: 'Como funciona' },
+  { href: '#sobre', label: 'Sobre' },
+  { href: '#contato', label: 'Contato' },
+]
+---
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a href="#inicio" class="brand" aria-label="Edson Bolandim, início">
+      <img src="/logo.svg" alt="" width="185" height="50" />
+    </a>
+    <nav class="nav" aria-label="Principal">
+      {links.map((link) => <a href={link.href}>{link.label}</a>)}
+    </nav>
+    <a class="btn btn-small" href={whatsappUrl} target="_blank" rel="noopener">
+      <WhatsAppIcon />
+      <span>Orçamento</span>
+    </a>
+  </div>
+</header>
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgb(20 19 18 / 0.82);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 72px;
+  }
+
+  .brand img {
+    width: auto;
+    height: 40px;
+  }
+
+  .nav {
+    display: flex;
+    gap: 28px;
+    margin-left: auto;
+  }
+
+  .nav a {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .nav a:hover {
+    color: var(--text);
+  }
+
+  @media (max-width: 760px) {
+    .nav {
+      display: none;
+    }
+
+    .topbar-inner {
+      justify-content: space-between;
+    }
+
+    .brand img {
+      height: 34px;
+    }
+  }
+</style>
