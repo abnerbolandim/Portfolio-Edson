@@ -1,3 +1,4 @@
+import { saveContact } from './agenda'
 import { nextChallenge } from './challenges'
 import { topicLink } from './topic'
 
@@ -102,7 +103,8 @@ document.addEventListener(
 
 const reveal = document.querySelector<HTMLElement>('[data-phone]')
 const place = document.querySelector<HTMLElement>('[data-number]')
-if (reveal && place) {
+const save = document.querySelector<HTMLElement>('[data-save]')
+if (reveal && place && save) {
   reveal.addEventListener('click', () => {
     verify(() => {
       const number = digits()
@@ -111,6 +113,8 @@ if (reveal && place) {
       link.textContent = `(${number.slice(2, 4)}) ${number.slice(4, 9)}-${number.slice(9)}`
       place.replaceChildren(link)
       place.hidden = false
+      save.hidden = false
+      save.addEventListener('click', () => saveContact(number))
       reveal.remove()
       link.focus()
     })

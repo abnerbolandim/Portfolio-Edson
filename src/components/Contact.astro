@@ -47,8 +47,13 @@ const background = `background-image: url("data:image/svg+xml,${encodeURICompone
         Pedir orçamento
       </a>
       <button class="btn show" type="button" data-phone>Ver o telefone</button>
+      <button class="btn show" type="button" data-save hidden>Salvar na agenda</button>
     </div>
     <p class="number" data-number hidden></p>
+    <p class="tell">
+      Conhece alguém que vai reformar?
+      <button type="button" data-tell>Indicar para um amigo</button>
+    </p>
   </div>
 </section>
 
@@ -161,6 +166,33 @@ const background = `background-image: url("data:image/svg+xml,${encodeURICompone
   .show {
     border: 2px solid #fff;
     background: var(--brick-dark);
+    cursor: pointer;
+  }
+
+  .show[hidden] {
+    display: none;
+  }
+
+  .tell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 10px;
+    margin-top: clamp(28px, 3vw, 40px);
+    font-size: 1.125rem;
+  }
+
+  .tell button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
     cursor: pointer;
   }
 
