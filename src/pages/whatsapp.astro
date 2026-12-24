@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro'
+import WhatsAppIcon from '../components/WhatsAppIcon.astro'
+import { whatsappUrl } from '../data/contact'
+---
+
+<Base
+  title="WhatsApp | Edson Bolandim"
+  description="Fale com Edson Bolandim pelo WhatsApp e peça o seu orçamento."
+  hidden
+>
+  <article class="wrap">
+    <h1>Falar no WhatsApp</h1>
+    <p>Toque no botão e faça a checagem rápida. A conversa abre em seguida.</p>
+    <a class="btn" href={whatsappUrl} data-chat-page>
+      <WhatsAppIcon />
+      Abrir conversa
+    </a>
+    <noscript>
+      <p>Para abrir a conversa, ligue o JavaScript do navegador. Isso protege o número contra robôs.</p>
+    </noscript>
+  </article>
+</Base>
+
+<style>
+  article {
+    min-height: 60svh;
+    padding: clamp(48px, 8vw, 112px) 0 clamp(72px, 10vw, 140px);
+  }
+
+  h1 {
+    font-size: clamp(2.05rem, 6vw, 4.5rem);
+  }
+
+  p {
+    max-width: 52ch;
+    margin: 18px 0 28px;
+    color: var(--soft);
+    font-size: 1.125rem;
+  }
+</style>

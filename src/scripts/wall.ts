@@ -125,7 +125,7 @@ export function startWall(section: HTMLElement) {
     })
   }
   section.addEventListener('click', (event) => {
-    if ((event.target as Element).closest('a')) return
+    if ((event.target as Element).closest('a, button')) return
     if (event.detail === 0) return
     waves.push({ ...locate(event), age: 0 })
     stage.wake()

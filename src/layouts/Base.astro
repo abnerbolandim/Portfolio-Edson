@@ -6,13 +6,15 @@ import displayFont from '@fontsource/special-gothic-expanded-one/files/special-g
 import bodyFont from '@fontsource-variable/special-gothic/files/special-gothic-latin-wght-normal.woff2?url'
 import Header from '../components/Header.astro'
 import Footer from '../components/Footer.astro'
+import HumanCheck from '../components/HumanCheck.astro'
 
 interface Props {
   title: string
   description: string
+  hidden?: boolean
 }
 
-const { title, description } = Astro.props
+const { title, description, hidden } = Astro.props
 const canonical = new URL(Astro.url.pathname, Astro.site)
 const preview = new URL('/og.jpg', Astro.site)
 ---
@@ -25,6 +27,7 @@ const preview = new URL('/og.jpg', Astro.site)
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#24272b" />
+    {hidden && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
@@ -51,8 +54,6 @@ const preview = new URL('/og.jpg', Astro.site)
       <slot />
     </main>
     <Footer />
-    <script>
-      import '../scripts/phone'
-    </script>
+    <HumanCheck />
   </body>
 </html>

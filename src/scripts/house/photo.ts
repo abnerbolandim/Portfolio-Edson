@@ -1,5 +1,3 @@
-import { phone } from '../phone'
-
 const STRIP = 190
 const MARGIN = 56
 
@@ -20,7 +18,7 @@ export function sendPhoto(source: HTMLCanvasElement, room: string, summary: stri
   context.fillText(room, MARGIN, source.height + 84)
   context.textAlign = 'right'
   context.font = "600 38px 'Special Gothic Variable', sans-serif"
-  context.fillText(`Edson Bolandim  ${phone()}`, picture.width - MARGIN, source.height + 80, wide * 0.6)
+  context.fillText(`Edson Bolandim, ${location.host}`, picture.width - MARGIN, source.height + 80, wide * 0.6)
   context.textAlign = 'left'
   context.fillStyle = '#c3c7ca'
   context.font = "34px 'Special Gothic Variable', sans-serif"

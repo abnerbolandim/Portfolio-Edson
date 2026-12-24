@@ -1,0 +1,132 @@
+---
+import { pictures } from '../data/check'
+---
+
+<dialog aria-labelledby="checagem" data-check>
+  <button class="close" type="button" aria-label="Fechar" data-close>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path d="M5 5 19 19M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2.5" />
+    </svg>
+  </button>
+  <h2 id="checagem">Toque <span data-wanted></span></h2>
+  <p>Um toque só, para barrar robôs e spam.</p>
+  <div class="pictures" data-pictures>
+    {
+      pictures.map((picture) => (
+        <button type="button" data-picture={picture.id} data-where={picture.ask} aria-label={picture.name}>
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d={picture.path} fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+          </svg>
+        </button>
+      ))
+    }
+  </div>
+  <p class="answer" role="status" data-answer></p>
+</dialog>
+
+<script>
+  import '../scripts/chat'
+</script>
+
+<style>
+  dialog {
+    width: min(100% - 32px, 440px);
+    padding: 28px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--lime);
+    color: var(--ink);
+  }
+
+  dialog::backdrop {
+    background: rgb(18 20 22 / 0.78);
+  }
+
+  h2 {
+    padding-right: 48px;
+    font-size: clamp(1.6rem, 6vw, 2.1rem);
+  }
+
+  p {
+    margin-top: 10px;
+  }
+
+  .close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .pictures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .pictures button {
+    display: grid;
+    place-items: center;
+    height: 112px;
+    padding: 0;
+    border: 2px solid #7a8086;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.16s var(--ease-out), border-color 0.16s ease;
+  }
+
+  .pictures button[hidden] {
+    display: none;
+  }
+
+  .pictures button:active {
+    transform: scale(0.97);
+  }
+
+  .pictures button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .pictures svg {
+    width: 62px;
+    height: 62px;
+  }
+
+  .answer {
+    min-height: 1.55em;
+    font-weight: 600;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pictures button:enabled:hover {
+      border-color: var(--ink);
+    }
+  }
+
+  @media (max-height: 480px) {
+    dialog {
+      padding: 18px;
+    }
+
+    .pictures {
+      grid-template-columns: repeat(4, 1fr);
+      margin-top: 12px;
+    }
+
+    .pictures button {
+      height: 84px;
+    }
+  }
+</style>

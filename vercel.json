@@ -1,8 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
-    { "source": "/whatsapp", "destination": "https://wa.me/5519989859294", "permanent": false }
-  ],
   "headers": [
     {
       "source": "/(.*)",

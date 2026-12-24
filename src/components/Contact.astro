@@ -41,7 +41,7 @@ const background = `background-image: url("data:image/svg+xml,${encodeURICompone
         ))
       }
     </fieldset>
-    <a class="phone" href={whatsappUrl} data-phone>WhatsApp</a>
+    <button class="phone" type="button" data-phone>Ver o telefone</button>
     <a class="btn btn-dark" data-ask href={whatsappUrl} target="_blank" rel="noopener">
       <WhatsAppIcon />
       Pedir orçamento
@@ -153,6 +153,10 @@ const background = `background-image: url("data:image/svg+xml,${encodeURICompone
     width: fit-content;
     margin: clamp(32px, 5vw, 64px) 0 clamp(28px, 4vw, 48px) -0.03em;
     padding: 8px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
     font-family: var(--display);
     font-size: clamp(1.8rem, 9vw, 8rem);
     line-height: 1;
