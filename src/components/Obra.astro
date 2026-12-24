@@ -55,6 +55,7 @@ import { services } from '../data/services'
       <div class="pin">
         <div class="wrap" data-text>
           <h2>A casa está pronta</h2>
+          <p>Arraste para girar e ver todos os lados.</p>
         </div>
       </div>
     </div>
@@ -82,11 +83,23 @@ import { services } from '../data/services'
   .obra {
     --view: calc(100svh - var(--header));
     display: grid;
+    touch-action: pan-y;
   }
 
   .obra[data-still] .kit,
   .obra[data-still] .finale {
     display: none;
+  }
+
+  .hero,
+  .finale {
+    cursor: grab;
+  }
+
+  .obra[data-dragging],
+  .obra[data-dragging] * {
+    cursor: grabbing;
+    user-select: none;
   }
 
   .stage,

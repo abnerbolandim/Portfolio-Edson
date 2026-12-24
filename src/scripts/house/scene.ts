@@ -95,6 +95,10 @@ export function startHouse(root: HTMLElement) {
   let last = 0
   let request = 0
   let onScreen = true
+  let spin = 0
+  let spinSpeed = 0
+  let dragging = false
+  let turned = 0
 
   const measure = () => {
     width = stage.clientWidth
@@ -177,6 +181,22 @@ export function startHouse(root: HTMLElement) {
     camera.updateProjectionMatrix()
   }
 
+  const placeHouse = (delta: number) => {
+    if (!dragging) {
+      spin += spinSpeed * delta
+      spinSpeed = Math.abs(spinSpeed) < 0.01 ? 0 : damp(spinSpeed, 0, 3, delta)
+    }
+    if (step > 3 && step < 5) {
+      spin = 0
+      spinSpeed = 0
+    }
+    const loose = step < 3 ? 1 - smooth(range(step, 2, 2.6)) : smooth(range(step, 5.4, 6))
+    const angle = MathUtils.euclideanModulo(spin + Math.PI, Math.PI * 2) - Math.PI
+    house.group.rotation.y = angle * loose
+    if (house.group.rotation.y !== turned) renderer.shadowMap.needsUpdate = true
+    turned = house.group.rotation.y
+  }
+
   const placeLight = () => {
     const night = smooth(range(step, 5.25, 5.95))
     sun.intensity = lerp(3.1, 0.85, night)
@@ -205,11 +225,12 @@ export function startHouse(root: HTMLElement) {
     }
     const swapping = house.swapTiles(delta)
     if (house.update(build)) renderer.shadowMap.needsUpdate = true
+    placeHouse(delta)
     placeLight()
     placeCamera()
     paintText()
     renderer.render(scene, camera)
-    if (step !== goal || sway !== swayGoal || intro < 1 || swapping) wake()
+    if (step !== goal || sway !== swayGoal || intro < 1 || swapping || spinSpeed) wake()
     else last = 0
   }
 
@@ -247,6 +268,37 @@ export function startHouse(root: HTMLElement) {
       { passive: true },
     )
   }
+
+  let grabX = 0
+  let grabTime = 0
+  const release = () => {
+    dragging = false
+    delete root.dataset.dragging
+    if (calm || performance.now() - grabTime > 80) spinSpeed = 0
+    wake()
+  }
+  root.addEventListener('pointerdown', (event) => {
+    const free = step < 2.3 || step > 5.6
+    if (!free || event.button || (event.target as Element).closest('a, button, label, h1, h2, p')) return
+    dragging = true
+    spinSpeed = 0
+    grabX = event.clientX
+    grabTime = performance.now()
+    root.dataset.dragging = ''
+    root.setPointerCapture(event.pointerId)
+  })
+  root.addEventListener('pointermove', (event) => {
+    if (!dragging) return
+    const now = performance.now()
+    const moved = ((event.clientX - grabX) / Math.min(width, 900)) * Math.PI * 1.4
+    spin += moved
+    spinSpeed = clamp((moved / Math.max(now - grabTime, 8)) * 1000, -6, 6)
+    grabX = event.clientX
+    grabTime = now
+    wake()
+  })
+  root.addEventListener('pointerup', release)
+  root.addEventListener('pointercancel', release)
 
   root.addEventListener('change', (event) => {
     const { name, value } = event.target as HTMLInputElement
