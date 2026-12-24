@@ -16,6 +16,8 @@ import {
 } from 'three'
 import { clamp, createRandom, damp, easeOut } from './house/math'
 import { azulejoTexture } from './house/textures'
+import { buzz } from './buzz'
+import { writeHeading } from './letters'
 import { createStage } from './stage'
 
 const GRAVITY = 2100
@@ -196,13 +198,15 @@ export function startDemolition(section: HTMLElement) {
   }
 
   const say = (heading: string, text: string, action: string) => {
-    title.textContent = heading
+    writeHeading(title, heading)
     status.textContent = text
     button.textContent = action
   }
 
   const hit = (x: number, y: number) => {
     if (phase !== 'old') return
+    buzz(28)
+    title.dispatchEvent(new CustomEvent('shake', { detail: x }))
     for (const tile of tiles) {
       if (tile.state !== 'fixed') continue
       const distance = Math.hypot(tile.homeX - x, tile.homeY - y) / size

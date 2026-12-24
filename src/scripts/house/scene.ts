@@ -191,12 +191,20 @@ export async function startHouse(root: HTMLElement) {
     })
   }
 
+  const headings = new Set(texts.keys())
+  const greet = (index: number) => {
+    if (!headings.delete(index)) return
+    texts[index].querySelector('[data-letters]')?.dispatchEvent(new Event('wave'))
+  }
+
   const paintText = () => {
+    if (intro === 1 && step < 0.3) greet(0)
     texts.forEach((text, index) => {
       if (index === 0) return
       const distance = Math.abs(step - index)
       const shown = calm ? 1 : (1 - smooth(range(distance, 0.3, 0.52))) * (1 - goneOf(index))
       text.style.opacity = shown.toFixed(3)
+      if (shown > 0.9) greet(index)
       text.style.pointerEvents = shown > 0.5 ? '' : 'none'
     })
     scrim.style.opacity = smooth(range(step, 0.35, 0.8) * (1 - range(step, 5.3, 5.7))).toFixed(3)
@@ -399,6 +407,7 @@ export async function startHouse(root: HTMLElement) {
   const switchLight = root.querySelector<HTMLButtonElement>('[data-light]')!
   switchLight.addEventListener('click', () => {
     nightGoal = nightGoal ? 0 : 1
+    texts.at(-1)!.querySelector('[data-letters]')!.dispatchEvent(new Event('wave'))
     switchLight.textContent = nightGoal ? 'Ver de dia' : 'Ver de noite'
     wake()
   })

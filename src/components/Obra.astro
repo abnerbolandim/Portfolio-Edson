@@ -23,7 +23,7 @@ const touchScreen = '(pointer: coarse)'
         </picture>
       </div>
       <div class="wrap hero-text" data-text>
-        <h1>Obras e reformas feitas com capricho</h1>
+        <h1 data-letters="tijolo">Obras e reformas feitas com capricho</h1>
         <div class="hero-row">
           <p class="lead">
             Sou Edson Bolandim, pedreiro há mais de 30 anos. Atendo residências, empresas e condomínios em Santa
@@ -50,7 +50,7 @@ const touchScreen = '(pointer: coarse)'
           <div class="pin">
             <div class="wrap">
               <div class="chapter-text" data-text>
-                <h2>{service.title}</h2>
+                <h2 data-letters={service.letters}>{service.title}</h2>
                 <p>{service.description}</p>
                 <p class="tip">{service.tip}</p>
               </div>
@@ -69,7 +69,7 @@ const touchScreen = '(pointer: coarse)'
     <div class="chapter finale" data-chapter>
       <div class="pin">
         <div class="wrap" data-text>
-          <h2>A casa está pronta</h2>
+          <h2 data-letters="luz">A casa está pronta</h2>
           <p>Arraste para girar. Toque na porta para abrir.</p>
           <button class="btn btn-quiet" type="button" data-light>Ver de dia</button>
         </div>
