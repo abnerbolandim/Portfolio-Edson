@@ -4,6 +4,7 @@ import WhatsAppIcon from './WhatsAppIcon.astro'
 import { whatsappUrl } from '../data/contact'
 import { services } from '../data/services'
 
+const stops = [...services.map(({ title }) => title), 'Monte do seu jeito', 'A casa pronta']
 const touchScreen = '(pointer: coarse)'
 ---
 
@@ -70,6 +71,21 @@ const touchScreen = '(pointer: coarse)'
       </div>
     </div>
   </div>
+  <nav class="guide" aria-label="Etapas da casa" data-guide>
+    <ol class="wrap">
+      {
+        stops.map((name) => (
+          <li>
+            <button type="button" aria-label={name} title={name}>
+              <span>
+                <i />
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
 </section>
 
 <noscript>
@@ -123,7 +139,8 @@ const touchScreen = '(pointer: coarse)'
   }
 
   .stage,
-  .track {
+  .track,
+  .guide {
     grid-area: 1 / 1;
     min-width: 0;
   }
@@ -134,6 +151,66 @@ const touchScreen = '(pointer: coarse)'
     height: var(--view);
     align-self: start;
     overflow: hidden;
+  }
+
+  .guide {
+    position: sticky;
+    top: var(--header);
+    z-index: 2;
+    align-self: start;
+    height: var(--view);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, visibility 0s 0.25s;
+  }
+
+  .guide[data-shown] {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.25s ease;
+  }
+
+  .guide ol {
+    display: flex;
+    padding: 0;
+    margin-block: 0;
+    list-style: none;
+  }
+
+  .guide li {
+    flex: 0 1 72px;
+  }
+
+  .guide button {
+    width: 100%;
+    height: 44px;
+    padding: 0 3px;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .guide button:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .guide span {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #6b7178;
+    box-shadow: 0 0 0 2px var(--graphite);
+  }
+
+  .guide i {
+    display: block;
+    height: 100%;
+    background: var(--lime);
+    transform: scaleX(0);
+    transform-origin: 0 0;
   }
 
   canvas,
@@ -330,6 +407,10 @@ const touchScreen = '(pointer: coarse)'
   }
 
   @media (max-width: 599px) {
+    .guide li {
+      flex: 1;
+    }
+
     .finale p {
       padding-right: 76px;
     }
@@ -372,6 +453,10 @@ const touchScreen = '(pointer: coarse)'
   }
 
   @media (max-height: 560px) and (min-width: 600px) {
+    .guide li {
+      flex-basis: 52px;
+    }
+
     .hero {
       justify-content: center;
     }

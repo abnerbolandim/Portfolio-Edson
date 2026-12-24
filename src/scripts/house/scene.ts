@@ -42,7 +42,10 @@ export async function startHouse(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>('canvas')!
   const scrim = root.querySelector<HTMLElement>('[data-scrim]')!
   const chapters = [...root.querySelectorAll<HTMLElement>('[data-chapter]')]
+  const kit = chapters.length - 2
   const texts = chapters.map((chapter) => chapter.querySelector<HTMLElement>('[data-text]')!)
+  const guide = root.querySelector<HTMLElement>('[data-guide]')!
+  const marks = [...guide.querySelectorAll('button')]
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   const coarse = matchMedia('(pointer: coarse)').matches
 
@@ -100,6 +103,9 @@ export async function startHouse(root: HTMLElement) {
   let height = 0
   let frames: Frame[] = []
   let stops: number[] = []
+  let releases: number[] = []
+  let stacked = false
+  let low = false
   let step = 0
   let goal = 0
   let intro = calm || root.querySelector<HTMLElement>('[data-poster]')!.offsetHeight ? 1 : 0
@@ -126,6 +132,8 @@ export async function startHouse(root: HTMLElement) {
     const beside = matchMedia(SIDE_BY_SIDE).matches
     const short = matchMedia(SHORT_SCREEN).matches
     const margin = beside ? 24 : 12
+    stacked = !beside
+    low = short
     renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.75 : 2))
     renderer.setSize(width, height, false)
 
@@ -143,6 +151,7 @@ export async function startHouse(root: HTMLElement) {
     stops = chapters.map((chapter, index) =>
       index === 0 ? 0 : top + chapter.offsetTop + (chapter.offsetHeight - height) * 0.5,
     )
+    releases = chapters.map((chapter) => top + chapter.offsetTop + chapter.offsetHeight - height)
   }
 
   const readScroll = () => {
@@ -162,11 +171,29 @@ export async function startHouse(root: HTMLElement) {
     }
   }
 
+  const riseOf = (index: number) => (stacked ? Math.max(0, scrollY - releases[index]) : 0)
+
+  const goneOf = (index: number) => {
+    if (index > kit) return 0
+    const [start, end] = index === kit ? [height * 0.2, height * 0.32] : [0, 120]
+    return smooth(range(riseOf(index), start, end))
+  }
+
+  const paintGuide = () => {
+    const current = Math.round(step)
+    guide.toggleAttribute('data-shown', step > 0.5 && !(low && current === kit))
+    marks.forEach((mark, index) => {
+      mark.querySelector('i')!.style.transform = `scaleX(${clamp(step - index).toFixed(3)})`
+      if (index + 1 === current) mark.setAttribute('aria-current', 'step')
+      else mark.removeAttribute('aria-current')
+    })
+  }
+
   const paintText = () => {
     texts.forEach((text, index) => {
       if (index === 0) return
       const distance = Math.abs(step - index)
-      const shown = calm ? 1 : 1 - smooth(range(distance, 0.3, 0.52))
+      const shown = calm ? 1 : (1 - smooth(range(distance, 0.3, 0.52))) * (1 - goneOf(index))
       text.style.opacity = shown.toFixed(3)
       text.style.pointerEvents = shown > 0.5 ? '' : 'none'
     })
@@ -201,7 +228,8 @@ export async function startHouse(root: HTMLElement) {
     const to = frames[index + 1]
     const mix = (key: keyof Frame) => lerp(from[key], to[key], amount)
     const frame = { x: mix('x'), y: mix('y'), width: mix('width'), height: mix('height') }
-    scrim.style.setProperty('--edge', `${Math.round(frame.y + frame.height)}px`)
+    const lift = riseOf(kit) * (1 - goneOf(kit))
+    scrim.style.setProperty('--edge', `${Math.round(frame.y + frame.height - lift)}px`)
     aim(view, frame, width, height, sway * 5 + (1 - smooth(clamp(intro))) * -26)
   }
 
@@ -263,6 +291,7 @@ export async function startHouse(root: HTMLElement) {
     placeLight()
     placeCamera()
     paintText()
+    paintGuide()
     renderer.render(scene, camera)
     if (step !== goal || sway !== swayGoal || intro < 1 || swapping || growing || touching || night !== nightGoal || roomTime < 1 || spinSpeed) wake()
     else last = 0
@@ -358,6 +387,8 @@ export async function startHouse(root: HTMLElement) {
     release()
   })
   root.addEventListener('pointercancel', release)
+
+  marks.forEach((mark, index) => mark.addEventListener('click', () => scrollTo({ top: stops[index + 1] })))
 
   const switchLight = root.querySelector<HTMLButtonElement>('[data-light]')!
   switchLight.addEventListener('click', () => {
