@@ -321,6 +321,7 @@ export function startPlan(section: HTMLElement, read: () => Plan, resize: (width
     pin(labels[0], 0, 0, -back + 0.5)
     pin(labels[1], -left + 0.5, 0, 0)
     pin(handle, -left, 0.02, -back)
+    section.dataset.ready = ''
     return moving
   }
 
@@ -371,5 +372,4 @@ export function startPlan(section: HTMLElement, read: () => Plan, resize: (width
   handle.addEventListener('pointerup', release)
   handle.addEventListener('pointercancel', release)
   section.addEventListener('plan', stage.wake)
-  section.dataset.ready = ''
 }
