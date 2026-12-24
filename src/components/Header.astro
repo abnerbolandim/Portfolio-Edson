@@ -26,6 +26,9 @@ import { links, whatsappUrl } from '../data/contact'
   menu?.addEventListener('click', (event) => {
     if ((event.target as Element).closest('a') && menu.matches(':popover-open')) menu.hidePopover()
   })
+  matchMedia('(min-width: 861px)').addEventListener('change', (event) => {
+    if (event.matches && menu?.matches(':popover-open')) menu.hidePopover()
+  })
 </script>
 
 <style>
