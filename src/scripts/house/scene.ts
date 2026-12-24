@@ -16,7 +16,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { createHouse, type Build } from './house'
 import { clamp, damp, lerp, range, smooth } from './math'
-import { floorTexture, groundFade, stoneTexture } from './textures'
+import { floorTexture, groundFade, stoneTexture, wallTexture } from './textures'
 import { blend, rooms, travel, viewAt } from './views'
 
 interface Frame {
@@ -232,9 +232,11 @@ export async function startHouse(root: HTMLElement) {
       build.tiles = Math.min(build.tiles, range(intro, 0.5, 0.9))
       build.finish = Math.min(build.finish, range(intro, 0.6, 1))
     }
-    const swapping = house.swapTiles(delta)
-    house.showGrill(room === 'gourmet' && step > 4.4)
-    const growing = house.growGrill(delta, calm)
+    const tiling = house.swapTiles(delta)
+    const covering = house.swapWall(delta, calm)
+    const swapping = tiling || covering
+    house.showRoom(step > 4.4 ? room : 'cozinha')
+    const growing = house.changeRoom(delta, calm)
     if (roomTime < 1) {
       roomTime = calm ? 1 : Math.min(roomTime + delta / 1.3, 1)
       roomView = blend(roomStart, rooms[room], smooth(roomTime))
@@ -326,6 +328,7 @@ export async function startHouse(root: HTMLElement) {
       roomTime = 0
     }
     if (name === 'azulejo' || name === 'cor') house.setTile(choice('azulejo'), choice('cor'), calm)
+    if (name === 'parede') house.setWall(value)
     if (name === 'bancada') house.setStone(value)
     if (name === 'piso') house.setFloor(value)
     wake()
@@ -335,6 +338,10 @@ export async function startHouse(root: HTMLElement) {
   })
   root.querySelectorAll<HTMLElement>('[data-floor]').forEach((swatch) => {
     swatch.append(floorTexture(swatch.dataset.floor!).image as HTMLCanvasElement)
+  })
+
+  root.querySelectorAll<HTMLElement>('[data-wall]').forEach((swatch) => {
+    swatch.append(wallTexture(swatch.dataset.wall!).image as HTMLCanvasElement)
   })
 
   placeCamera()

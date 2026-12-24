@@ -1,7 +1,8 @@
 export const rooms = [
   { id: 'cozinha', name: 'Cozinha', message: 'uma cozinha' },
   { id: 'banheiro', name: 'Banheiro', message: 'um banheiro' },
-  { id: 'gourmet', name: 'Área gourmet', message: 'uma área gourmet' },
+  { id: 'quarto', name: 'Quarto', message: 'um quarto' },
+  { id: 'gourmet', name: 'Gourmet', message: 'uma área gourmet' },
 ]
 
 export const patterns = [
@@ -31,6 +32,15 @@ export const colors = [
   { id: 'rosa', name: 'Rosa', ink: '#b8747c', base: '#f3eeee' },
   { id: 'preto', name: 'Preto', ink: '#25282c', base: '#eceff1' },
   { id: 'branco', name: 'Branco', ink: '#f2f4f4', base: '#bcc4c7' },
+]
+
+export const walls = [
+  { id: 'tijolinho', name: 'Tijolinho à vista', message: 'tijolinho à vista' },
+  { id: 'madeira', name: 'Porcelanato amadeirado', message: 'porcelanato amadeirado' },
+  { id: 'cinza', name: 'Porcelanato cinza', message: 'porcelanato cinza' },
+  { id: 'grafite', name: 'Porcelanato grafite', message: 'porcelanato grafite' },
+  { id: 'terracota', name: 'Cerâmica terracota', message: 'cerâmica terracota' },
+  { id: 'reboco', name: 'Reboco liso', message: 'reboco liso' },
 ]
 
 export const stones = [

@@ -8,14 +8,20 @@ if (form) {
 
   const picked = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.dataset
 
+  const room = () => form.querySelector<HTMLInputElement>('input[name="comodo"]:checked')!.value
+
   const update = () => {
     form.style.setProperty('--ink', picked('cor').ink!)
     form.style.setProperty('--base', picked('cor').base!)
     form.querySelectorAll<HTMLElement>('[data-picked]').forEach((label) => {
       label.textContent = picked(label.dataset.picked!).label!
     })
+    const covering =
+      room() === 'quarto'
+        ? `parede de ${picked('parede').message}`
+        : `azulejo ${picked('cor').message} ${picked('azulejo').message}`
     link.href = whatsappLink(
-      `Olá, Edson! Montei ${picked('comodo').message} no site: azulejo ${picked('cor').message} ${picked('azulejo').message}, ` +
+      `Olá, Edson! Montei ${picked('comodo').message} no site: ${covering}, ` +
         `bancada de ${picked('bancada').message} e piso de ${picked('piso').message}. Quero pedir um orçamento.`,
     )
   }
@@ -29,18 +35,32 @@ if (form) {
     }
   }
 
-  tabs.forEach((tab, index) => {
+  const showTabs = () => {
+    for (const tab of tabs) {
+      const { only, except } = tab.dataset
+      tab.hidden = (only !== undefined && only !== room()) || except === room()
+    }
+    const current = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true')
+    if (current?.hidden) open(tabs.find((tab) => !tab.hidden)!)
+  }
+
+  tabs.forEach((tab) => {
     tab.addEventListener('click', () => open(tab))
     tab.addEventListener('keydown', (event) => {
       const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
       if (!move) return
       event.preventDefault()
-      const next = tabs[(index + move + tabs.length) % tabs.length]
+      const shown = tabs.filter((other) => !other.hidden)
+      const next = shown[(shown.indexOf(tab) + move + shown.length) % shown.length]
       open(next)
       next.focus()
     })
   })
 
-  form.addEventListener('change', update)
+  form.addEventListener('change', () => {
+    showTabs()
+    update()
+  })
+  showTabs()
   update()
 }

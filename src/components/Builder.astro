@@ -1,11 +1,12 @@
 ---
 import WhatsAppIcon from './WhatsAppIcon.astro'
 import { whatsappUrl } from '../data/contact'
-import { colors, floors, patterns, rooms, stones } from '../data/builder'
+import { colors, floors, patterns, rooms, stones, walls } from '../data/builder'
 
 const groups = [
-  { id: 'azulejo', title: 'Azulejo', options: patterns },
-  { id: 'cor', title: 'Cor', options: colors.map((color) => ({ ...color, message: color.name.toLowerCase() })) },
+  { id: 'azulejo', title: 'Azulejo', options: patterns, except: 'quarto' },
+  { id: 'parede', title: 'Parede', options: walls, only: 'quarto' },
+  { id: 'cor', title: 'Cor', options: colors.map((color) => ({ ...color, message: color.name.toLowerCase() })), except: 'quarto' },
   { id: 'bancada', title: 'Bancada', options: stones },
   { id: 'piso', title: 'Piso', options: floors },
 ]
@@ -19,7 +20,7 @@ const groups = [
       rooms.map((room, index) => (
         <label>
           <input type="radio" name="comodo" value={room.id} data-message={room.message} checked={index === 0} />
-          <span>{room.name}</span>
+          <span class="name">{room.name}</span>
         </label>
       ))
     }
@@ -34,6 +35,9 @@ const groups = [
           aria-controls={`opcoes-${group.id}`}
           aria-selected={String(index === 0)}
           tabindex={index === 0 ? 0 : -1}
+          data-only={group.only}
+          data-except={group.except}
+          hidden={Boolean(group.only)}
         >
           {group.title}
         </button>
@@ -63,7 +67,7 @@ const groups = [
                   data-base={'base' in option ? option.base : undefined}
                   checked={position === 0}
                 />
-                <span class="swatch" data-stone={group.id === 'bancada' ? option.id : undefined} data-floor={group.id === 'piso' ? option.id : undefined}>
+                <span class="swatch" data-stone={group.id === 'bancada' ? option.id : undefined} data-floor={group.id === 'piso' ? option.id : undefined} data-wall={group.id === 'parede' ? option.id : undefined}>
                   {'path' in option && (
                     <svg viewBox="0 0 512 512" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                       <path d={option.path} />
@@ -300,6 +304,17 @@ const groups = [
       width: 100%;
       margin-top: 12px;
       justify-content: center;
+    }
+  }
+
+  @media (max-width: 379px) {
+    .rooms {
+      gap: 0;
+    }
+
+    .rooms .name {
+      padding: 0 4px;
+      font-size: 0.9375rem;
     }
   }
 

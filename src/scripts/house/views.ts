@@ -21,6 +21,7 @@ const steps: View[] = [
 export const rooms: Record<string, View> = {
   cozinha: { turn: 5, tilt: 9, target: [2.2, 1.2, -0.8], fit: [3.3, 2.3], cut: WHOLE },
   banheiro: { turn: 4, tilt: 9, target: [-1.95, 1.18, -1.7], fit: [3.9, 2.5], cut: 2 },
+  quarto: { turn: 12, tilt: 13, target: [-1.95, 1.12, -1.6], fit: [4.1, 2.6], cut: 2 },
   gourmet: { turn: 66, tilt: 10, target: [4.6, 1.3, -0.25], fit: [4.3, 3.1], cut: WHOLE },
 }
 

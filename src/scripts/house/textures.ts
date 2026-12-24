@@ -106,6 +106,22 @@ export function floorTexture(id: string) {
   })
 }
 
+export function wallTexture(id: string) {
+  if (id !== 'tijolinho') return floorTexture(id === 'reboco' ? 'claro' : id)
+  const random = createRandom(9)
+  const tones = ['#8a4734', '#96523d', '#7a3c2b', '#a05f49']
+  return draw(256, 256, (context) => {
+    context.fillStyle = '#b9b2a8'
+    context.fillRect(0, 0, 256, 256)
+    for (let row = 0; row < 8; row++) {
+      for (let column = -1; column < 3; column++) {
+        context.fillStyle = tones[Math.floor(random() * tones.length)]
+        context.fillRect(column * 96 + (row % 2) * 48, row * 32, 92, 28)
+      }
+    }
+  })
+}
+
 export function groundFade() {
   return draw(512, 512, (context) => {
     const gradient = context.createRadialGradient(256, 256, 60, 256, 256, 256)

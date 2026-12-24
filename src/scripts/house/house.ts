@@ -17,6 +17,7 @@ import {
   type Material,
   type Texture,
 } from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Layer, type Piece } from './layer'
 import { clayTile, hollowBlock, layWall, slab, wallSkin, type Opening } from './shapes'
 import { azulejoTexture, floorTexture, stoneTexture } from './textures'
@@ -402,7 +403,12 @@ export function createHouse(detailed: boolean) {
     (build) => range(build.tiles, 0, 0.5),
   )
 
+  let bedroom = 0
+  let bedroomGoal = 0
+  const bath = (run: (build: Build) => number) => (build: Build) => Math.min(run(build), 1 - range(bedroom, 0, 0.35))
+
   const wall: Piece[] = []
+  const bathWall: Piece[] = []
   const size = 0.29
   for (let column = 0; column < 13; column++) {
     for (let row = 0; row < 9; row++) {
@@ -415,7 +421,7 @@ export function createHouse(detailed: boolean) {
   }
   for (let column = 0; column < 14; column++) {
     for (let row = 0; row < 9; row++) {
-      wall.push({
+      bathWall.push({
         position: [-3.87 + column * size, 0.16 + row * size, BACK + THICK + 0.035],
         rotation: [0, 0, (Math.floor(random() * 4) * Math.PI) / 2],
         delay: (row * 1.3 + column * 0.5) / 18,
@@ -432,6 +438,10 @@ export function createHouse(detailed: boolean) {
   let nextTile: Texture | undefined
   add(new Layer(new BoxGeometry(0.282, 0.282, 0.02), azulejo, wall, { from: [0, 0, 1.1] }), (build) =>
     Math.min(range(build.tiles, 0.32, 1), laid),
+  )
+  add(
+    new Layer(new BoxGeometry(0.282, 0.282, 0.02), azulejo, bathWall, { from: [0, 0, 1.1] }),
+    bath((build) => Math.min(range(build.tiles, 0.32, 1), laid)),
   )
   const useTile = (texture: Texture) => {
     azulejo.map?.dispose()
@@ -494,20 +504,26 @@ export function createHouse(detailed: boolean) {
   const bulbs = lamps(new SphereGeometry(0.055, 20, 14), glow, 1.92)
   bulbs.mesh.castShadow = false
 
-  slabs(stone, slab(1.7, 0.06, 0.52), [-1, 0.86, -2.14], 0.24)
-  boxes(cabinet, [[-1, 0.64, -2.16, 1.6, 0.36, 0.46]], (build) => range(build.finish, 0.1, 0.3), false, 1)
-  metal(bowl, ceramic, [-1, 0.96, -2.12], 0.4)
-  metal(new CylinderGeometry(0.018, 0.022, 0.32, 16), chrome, [-1, 1.05, -2.36], 0.44)
+
+  const bathPart = (geometry: BufferGeometry, material: Material, at: [number, number, number], start: number) =>
+    add(
+      new Layer(geometry, material, [{ position: at, delay: 0 }], { from: [0, 0.7, 0], span: 1 }),
+      bath((build) => range(build.finish, start, start + 0.2)),
+    )
+  bathPart(slab(1.7, 0.06, 0.52), stone, [-1, 0.86, -2.14], 0.24)
+  boxes(cabinet, [[-1, 0.64, -2.16, 1.6, 0.36, 0.46]], bath((build) => range(build.finish, 0.1, 0.3)), false, 1)
+  bathPart(bowl, ceramic, [-1, 0.96, -2.12], 0.4)
+  bathPart(new CylinderGeometry(0.018, 0.022, 0.32, 16), chrome, [-1, 1.05, -2.36], 0.44)
   const tap = new TorusGeometry(0.09, 0.016, 12, 28, Math.PI)
   tap.rotateY(Math.PI / 2)
-  metal(tap, chrome, [-1, 1.21, -2.27], 0.46)
+  bathPart(tap, chrome, [-1, 1.21, -2.27], 0.46)
   const mirror = new CylinderGeometry(0.42, 0.42, 0.025, 56)
   mirror.rotateX(Math.PI / 2)
   const silver = paint('#dfe8ee', 0.05, 0.95)
   silver.envMapIntensity = 3.2
-  metal(mirror, silver, [-1, 1.74, -2.36], 0.5)
+  bathPart(mirror, silver, [-1, 1.74, -2.36], 0.5)
   const rimGeometry = new TorusGeometry(0.425, 0.014, 12, 64)
-  metal(rimGeometry, frame, [-1, 1.74, -2.35], 0.5)
+  bathPart(rimGeometry, frame, [-1, 1.74, -2.35], 0.5)
 
   const seat = new LatheGeometry(
     [
@@ -522,25 +538,92 @@ export function createHouse(detailed: boolean) {
     40,
   )
   seat.scale(0.92, 1, 1.3)
-  metal(seat, ceramic, [-2.32, 0.03, -1.86], 0.36)
-  metal(new BoxGeometry(0.4, 0.4, 0.17), ceramic, [-2.32, 0.62, -2.3], 0.38)
-  metal(new CylinderGeometry(0.03, 0.03, 0.02, 20), chrome, [-2.32, 0.83, -2.3], 0.42)
+  bathPart(seat, ceramic, [-2.32, 0.03, -1.86], 0.36)
+  bathPart(new BoxGeometry(0.4, 0.4, 0.17), ceramic, [-2.32, 0.62, -2.3], 0.38)
+  bathPart(new CylinderGeometry(0.03, 0.03, 0.02, 20), chrome, [-2.32, 0.83, -2.3], 0.42)
 
   const showerGlass = boxes(
     glass,
     [[-2.78, 1.05, -1.78, 0.02, 2.05, 1.2]],
-    (build) => range(build.finish, 0.45, 0.65),
+    bath((build) => range(build.finish, 0.45, 0.65)),
     false,
     1,
   )
   showerGlass.mesh.castShadow = false
-  boxes(chrome, [[-2.78, 2.09, -1.78, 0.03, 0.03, 1.2]], (build) => range(build.finish, 0.45, 0.65), false, 1)
-  metal(new CylinderGeometry(0.014, 0.014, 1.15, 12), chrome, [-3.4, 1.55, -2.34], 0.44)
+  boxes(chrome, [[-2.78, 2.09, -1.78, 0.03, 0.03, 1.2]], bath((build) => range(build.finish, 0.45, 0.65)), false, 1)
+  bathPart(new CylinderGeometry(0.014, 0.014, 1.15, 12), chrome, [-3.4, 1.55, -2.34], 0.44)
   const arm = new CylinderGeometry(0.014, 0.014, 0.34, 12)
   arm.rotateX(Math.PI / 2)
-  metal(arm, chrome, [-3.4, 2.12, -2.18], 0.46)
-  metal(new CylinderGeometry(0.13, 0.13, 0.025, 36), chrome, [-3.4, 2.09, -2.02], 0.48)
-  metal(new CylinderGeometry(0.035, 0.035, 0.05, 20), chrome, [-3.4, 1.05, -2.32], 0.48)
+  bathPart(arm, chrome, [-3.4, 2.12, -2.18], 0.46)
+  bathPart(new CylinderGeometry(0.13, 0.13, 0.025, 36), chrome, [-3.4, 2.09, -2.02], 0.48)
+  bathPart(new CylinderGeometry(0.035, 0.035, 0.05, 20), chrome, [-3.4, 1.05, -2.32], 0.48)
+
+  let cover = 'tijolinho'
+  let nextCover = cover
+  let covered = 1
+  const coverPart = (bricks: boolean) => () =>
+    cover !== 'reboco' && (cover === 'tijolinho') === bricks ? Math.min(range(bedroom, 0.2, 0.8), covered) : 0
+  add(
+    new Layer(
+      brickGeometry,
+      clay,
+      layWall({
+        from: LEFT + THICK + 0.035,
+        to: 0.12,
+        height: TALL,
+        brick,
+        place: (along, up) => [along, up, BACK + THICK - 0.02],
+      }),
+      { tones: brickTones, span: 0.14, seed: 31, from: [0, 0.4, 0.7] },
+    ),
+    coverPart(true),
+  )
+  const panelMaterial = new MeshStandardMaterial({ map: floorTexture('madeira'), roughness: 0.42, metalness: 0.02 })
+  const panels: Piece[] = []
+  for (let column = 0; column < 7; column++) {
+    for (let row = 0; row < 3; row++) {
+      panels.push({
+        position: [-3.71 + column * 0.59, 0.47 + row * 0.93, BACK + THICK + 0.035],
+        delay: (row * 2 + column) / 10,
+      })
+    }
+  }
+  add(
+    new Layer(new BoxGeometry(0.584, 0.924, 0.02), panelMaterial, panels, {
+      tones: ['#e6e3de', '#dedad4', '#edeae6'],
+      from: [0, 0, 1.1],
+    }),
+    coverPart(false),
+  )
+
+  const furnish = (geometry: BufferGeometry, material: Material, at: [number, number, number], start: number) =>
+    add(new Layer(geometry, material, [{ position: at, delay: 0 }], { from: [0, 0.7, 0], span: 1 }), () =>
+      range(bedroom, start, start + 0.3),
+    )
+  const walnut = paint('#48362b', 0.6)
+  const linen = paint('#ece8e1', 0.95)
+  const blanket = paint('#b9b4ab', 1)
+  furnish(new RoundedBoxGeometry(1.78, 1.1, 0.08, 3, 0.02), walnut, [-2.55, 0.6, -2.3], 0.3)
+  furnish(new RoundedBoxGeometry(1.66, 0.22, 2.04, 3, 0.02), walnut, [-2.55, 0.2, -1.24], 0.35)
+  furnish(new RoundedBoxGeometry(1.6, 0.26, 1.98, 5, 0.08), linen, [-2.55, 0.43, -1.24], 0.42)
+  furnish(new RoundedBoxGeometry(1.74, 0.2, 1.36, 5, 0.09), blanket, [-2.55, 0.5, -0.92], 0.5)
+  furnish(new RoundedBoxGeometry(1.77, 0.21, 0.44, 5, 0.09), paint('#6b3527', 1), [-2.55, 0.515, -0.62], 0.56)
+  const pillow = new RoundedBoxGeometry(0.68, 0.17, 0.44, 6, 0.08)
+  pillow.rotateX(0.55)
+  furnish(pillow, linen, [-2.94, 0.69, -1.98], 0.6)
+  furnish(pillow, linen, [-2.16, 0.69, -1.98], 0.64)
+
+  furnish(new BoxGeometry(0.44, 0.46, 0.4), cabinet, [-3.7, 0.26, -2.16], 0.4)
+  furnish(slab(0.48, 0.05, 0.44), stone, [-3.7, 0.515, -2.16], 0.5)
+  furnish(cord, frame, [-3.7, 2.42, -2.1], 0.55)
+  furnish(shade, shadeMaterial, [-3.7, 1.98, -2.1], 0.58)
+  furnish(new SphereGeometry(0.055, 20, 14), glow, [-3.7, 1.92, -2.1], 0.6).mesh.castShadow = false
+
+  furnish(slab(1.36, 0.06, 0.5), stone, [-0.72, 0.78, -2.12], 0.45)
+  furnish(new BoxGeometry(1.26, 0.18, 0.42), cabinet, [-0.72, 0.66, -2.15], 0.4)
+  furnish(new BoxGeometry(0.66, 1.06, 0.03), frame, [-0.72, 1.56, -2.35], 0.6)
+  furnish(new BoxGeometry(0.62, 1.02, 0.03), silver, [-0.72, 1.56, -2.345], 0.6)
+  furnish(new CylinderGeometry(0.2, 0.18, 0.42, 40), blanket, [-0.72, 0.24, -1.62], 0.65)
 
   let grill = 0
   let grillGoal = 0
@@ -668,13 +751,35 @@ export function createHouse(detailed: boolean) {
       if (instant) useTile(nextTile)
       else direction = -1
     },
-    showGrill(shown: boolean) {
-      grillGoal = shown ? 1 : 0
+    setWall(id: string) {
+      nextCover = id
     },
-    growGrill(delta: number, instant: boolean) {
-      if (grill === grillGoal) return false
-      const speed = grillGoal ? delta / 2.2 : -delta / 0.9
-      grill = instant ? grillGoal : clamp(grill + speed)
+    swapWall(delta: number, instant: boolean) {
+      if (nextCover !== cover) {
+        covered = instant || cover === 'reboco' ? 0 : clamp(covered - delta * 2.4)
+        if (covered > 0) return true
+        cover = nextCover
+        if (cover !== 'tijolinho' && cover !== 'reboco') {
+          panelMaterial.map?.dispose()
+          panelMaterial.map = floorTexture(cover)
+          panelMaterial.needsUpdate = true
+        }
+        return true
+      }
+      if (covered === 1) return false
+      covered = instant ? 1 : clamp(covered + delta)
+      return true
+    },
+    showRoom(room: string) {
+      grillGoal = room === 'gourmet' ? 1 : 0
+      bedroomGoal = room === 'quarto' ? 1 : 0
+    },
+    changeRoom(delta: number, instant: boolean) {
+      if (grill === grillGoal && bedroom === bedroomGoal) return false
+      const move = (value: number, goal: number) =>
+        instant ? goal : clamp(value + (goal ? delta / 2.2 : -delta / 0.9))
+      grill = move(grill, grillGoal)
+      bedroom = move(bedroom, bedroomGoal)
       return true
     },
     get grill() {
