@@ -17,7 +17,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createHouse, type Build } from './house'
 import { clamp, damp, lerp, range, smooth } from './math'
 import { floorTexture, groundFade, stoneTexture } from './textures'
-import { blend, rooms, viewAt } from './views'
+import { blend, rooms, travel, viewAt } from './views'
 
 interface Frame {
   x: number
@@ -165,8 +165,7 @@ export async function startHouse(root: HTMLElement) {
 
   const placeCamera = () => {
     const view = viewAt(step, roomView, smooth(house.grill))
-    const index = Math.min(Math.floor(step), frames.length - 2)
-    const amount = smooth(step - index)
+    const { index, amount } = travel(step)
     const from = frames[index]
     const to = frames[index + 1]
     const mix = (key: keyof Frame) => lerp(from[key], to[key], amount)
@@ -182,7 +181,7 @@ export async function startHouse(root: HTMLElement) {
     )
     camera.lookAt(x, y, z)
     camera.aspect = width / height
-    camera.near = Math.max(distance * 0.2, distance - view.cut, 0.5)
+    camera.near = Math.max(distance * 0.2, distance - (view.cut - z) * Math.cos(tilt) * Math.cos(turn), 0.5)
     camera.far = distance + 40
     const centerX = mix('x') + mix('width') / 2
     const centerY = mix('y') + mix('height') / 2
