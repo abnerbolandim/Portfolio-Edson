@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro'
+---
+
+<Base title="Página não encontrada | Edson Bolandim" description="Este endereço não existe no site de Edson Bolandim." hidden>
+  <article class="wrap">
+    <h1>Página não encontrada</h1>
+    <p>O endereço mudou ou foi digitado errado.</p>
+    <a class="btn" href="/">Voltar para o início</a>
+  </article>
+</Base>
+
+<style>
+  article {
+    min-height: 60svh;
+    padding: clamp(48px, 8vw, 112px) 0 clamp(72px, 10vw, 140px);
+  }
+
+  h1 {
+    font-size: clamp(2.05rem, 6vw, 4.5rem);
+  }
+
+  p {
+    margin: 18px 0 28px;
+    color: var(--soft);
+    font-size: 1.125rem;
+  }
+</style>
