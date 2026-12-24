@@ -4,6 +4,7 @@ import Obra from '../components/Obra.astro'
 import Steps from '../components/Steps.astro'
 import Works from '../components/Works.astro'
 import About from '../components/About.astro'
+import BusinessData from '../components/BusinessData.astro'
 import Contact from '../components/Contact.astro'
 import FloatingButton from '../components/FloatingButton.astro'
 ---
@@ -12,6 +13,7 @@ import FloatingButton from '../components/FloatingButton.astro'
   title="Edson Bolandim | Pedreiro em Santa Bárbara d'Oeste, Americana e Limeira"
   description="Pedreiro com mais de 30 anos de experiência. Alvenaria, azulejo, porcelanato, acabamento e reformas em Santa Bárbara d'Oeste, Americana e Limeira. Orçamento rápido pelo WhatsApp."
 >
+  <BusinessData slot="head" />
   <Obra />
   <Steps />
   <Works />

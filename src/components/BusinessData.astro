@@ -1,0 +1,31 @@
+---
+import { cities, phoneUrl } from '../data/contact'
+import { services } from '../data/services'
+
+const url = new URL('/', Astro.site).href
+
+const business = {
+  '@context': 'https://schema.org',
+  '@type': 'HomeAndConstructionBusiness',
+  '@id': `${url}#edson`,
+  name: 'Edson Bolandim',
+  alternateName: 'Edson Pedreiro',
+  description: 'Pedreiro com mais de 30 anos de experiência em alvenaria, azulejo, acabamento e reformas.',
+  url,
+  telephone: phoneUrl.replace('tel:', ''),
+  image: new URL('/og.jpg', url).href,
+  logo: new URL('/icon-180.png', url).href,
+  founder: { '@type': 'Person', name: 'Edson Bolandim', jobTitle: 'Pedreiro' },
+  areaServed: cities.map((name) => ({
+    '@type': 'City',
+    name,
+    containedInPlace: { '@type': 'State', name: 'São Paulo' },
+  })),
+  makesOffer: services.map(({ title, description }) => ({
+    '@type': 'Offer',
+    itemOffered: { '@type': 'Service', name: title, description },
+  })),
+}
+---
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(business)} />
