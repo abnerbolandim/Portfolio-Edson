@@ -1,5 +1,5 @@
 import { whatsappLink } from '../data/contact'
-import { rooms, type RoomId } from '../data/planner'
+import { bricks, rooms, starters, type RoomId } from '../data/planner'
 import { whenNear } from './near'
 import { say, shareLink } from './share'
 import {
@@ -47,6 +47,7 @@ if (section) {
   let plans: Plan[] = [createPlan('sala')]
   let order: Order = createOrder()
   let current = 0
+  const fresh = new WeakSet(plans)
 
   const load = () => {
     try {
@@ -148,7 +149,15 @@ if (section) {
       const count = button.dataset.count === 'portas' ? plan.doors : plan.windows
       button.disabled = button.dataset.by === '1' ? count >= MOST_OPENINGS : count <= 0
     })
-    const { floor, count, tile } = figuresOf(plan)
+    const { floor, count, tile, wall, units } = figuresOf(plan)
+    const { many } = bricks.find(({ id }) => id === plan.brick)!
+    part('units').textContent = `${format(wall)} m², uns ${units.toLocaleString('pt-BR')} ${many} com a sobra.`
+    part('starters').hidden = !fresh.has(plan)
+    section.querySelectorAll<HTMLElement>('[data-starter]').forEach((button) => {
+      const { room, jobs } = starters.find(({ id }) => id === button.dataset.starter)!
+      button.ariaPressed = String(room === plan.room && jobs.join() === plan.jobs.join())
+    })
+    part('twin').hidden = plans.length >= MOST_ROOMS
     part('floor').textContent = `${format(floor)} m² com a sobra, ou ${count} peças.`
     part('tile').textContent = `${format(tile)} m² com a sobra.`
     part('title').textContent = nameOf(plans, current)
@@ -185,10 +194,13 @@ if (section) {
       peca: plan.piece,
       paginacao: plan.layout,
       paredes: plan.walls,
+      tijolo: plan.brick,
       recado: order.note,
     }
     pick('cor_piso', plan.floorLook)
     pick('cor_azulejo', plan.tileColor)
+    pick('desenho', plan.tilePattern)
+    pick('pedra', plan.stone)
     pick('estado', plan.state)
     pick('tipo', order.building)
     pick('cidade_obra', order.city)
@@ -208,6 +220,10 @@ if (section) {
   }
 
   const go = (step: string) => {
+    if (step !== 'medidas') {
+      fresh.delete(plans[current])
+      part('starters').hidden = true
+    }
     tabs.forEach((tab) => {
       if (tab.dataset.go === step && tab.closest('ol')) tab.setAttribute('aria-current', 'step')
       else tab.removeAttribute('aria-current')
@@ -240,6 +256,9 @@ if (section) {
     plan.walls = field('paredes').value
     plan.floorLook = field('cor_piso').value
     plan.tileColor = field('cor_azulejo').value
+    plan.tilePattern = field('desenho').value
+    plan.stone = field('pedra').value
+    plan.brick = field('tijolo').value
     plan.jobs = services.filter(({ checked }) => checked).map(({ value }) => value)
     order = {
       building: field('tipo').value,
@@ -276,7 +295,9 @@ if (section) {
 
   add.addEventListener('click', () => {
     const next = rooms.find(({ id }) => !plans.some(({ room }) => room === id)) ?? rooms[1]
-    plans.push(createPlan(next.id))
+    const plan = createPlan(next.id)
+    plans.push(plan)
+    fresh.add(plan)
     choose(plans.length - 1)
     store()
     go('medidas')
@@ -287,6 +308,25 @@ if (section) {
     choose(Math.min(current, plans.length - 1))
     store()
     add.focus({ preventScroll: true })
+  })
+
+  section.querySelectorAll<HTMLElement>('[data-starter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const plan = plans[current]
+      const { room, state, height, jobs } = starters.find(({ id }) => id === button.dataset.starter)!
+      if (!plan.measured) [plan.width, plan.length] = sizeOf(room)
+      Object.assign(plan, { room, state, height: Math.min(height, plan.ceiling), jobs: [...jobs] })
+      fill()
+      show()
+      store()
+    })
+  })
+
+  part('twin').addEventListener('click', () => {
+    plans.splice(current + 1, 0, structuredClone(plans[current]))
+    choose(current + 1)
+    store()
+    say(part('twin'), 'Copiado, já pode mudar')
   })
 
   copy.addEventListener('click', async () => {
@@ -314,10 +354,13 @@ if (section) {
   })
   house?.addEventListener('change', () => setTimeout(showCarry))
 
-  part('share').addEventListener('click', () => shareLink(part('share'), { title: 'Plano da obra', url: linkOf(plans, order) }))
+  part('share').addEventListener('click', () => {
+    shareLink(part('share'), { title: 'Plano da obra', url: linkOf(plans, order) })
+  })
 
   part('reset').addEventListener('click', () => {
     plans = [createPlan('sala')]
+    fresh.add(plans[0])
     order = createOrder()
     choose(0)
     if (isPlanLink()) history.replaceState(null, '', location.pathname)

@@ -16,9 +16,10 @@ import {
   Vector3,
 } from 'three'
 import { colors } from '../data/builder'
-import { tones } from '../data/planner'
+import { stoneTones, tones } from '../data/planner'
 import { createFurniture } from './furniture'
 import { createRandom, damp, easeOut } from './house/math'
+import { azulejoTexture } from './house/textures'
 import { doorOf, has, windowOf, type Opening, type Plan } from './plan-model'
 import { createStage } from './stage'
 
@@ -30,6 +31,11 @@ const TILT = 0.66
 const TURN = -0.7
 const OPENINGS = 3
 const TILE_COLOR = '#9fbccb'
+const COUNTER = '#4a5057'
+const UNITS = {
+  tijolo: { mortar: '#d8cfc4', side: '#b95a33', faces: ['#c0623a', '#b95a33', '#c66a41', '#b4552f'], width: 0.4 },
+  bloco: { mortar: '#c9cac8', side: '#93979a', faces: ['#9a9ea0', '#92969a', '#a2a6a8', '#8d9194'], width: 0.8 },
+}
 
 function tapeTexture() {
   const canvas = document.createElement('canvas')
@@ -47,17 +53,16 @@ function tapeTexture() {
   return texture
 }
 
-function blockTexture() {
+function blockTexture({ mortar, faces }: (typeof UNITS)['tijolo']) {
   const canvas = document.createElement('canvas')
   canvas.width = 256
   canvas.height = 128
   const context = canvas.getContext('2d')!
-  context.fillStyle = '#d8cfc4'
+  context.fillStyle = mortar
   context.fillRect(0, 0, 256, 128)
-  const tones = ['#c0623a', '#b95a33', '#c66a41', '#b4552f']
   for (let row = 0; row < 2; row++) {
     for (let column = -1; column < 2; column++) {
-      context.fillStyle = tones[(row * 2 + column + 2) % 2 + row * 2]
+      context.fillStyle = faces[(row * 2 + column + 2) % 2 + row * 2]
       context.fillRect(column * 128 + row * 64 + 3, row * 64 + 3, 122, 58)
     }
   }
@@ -78,19 +83,23 @@ export function startPlan(section: HTMLElement, read: () => Plan, resize: (width
 
   const slab = new Mesh(box, paint('#a9a69f'))
   const plaster = paint('#f3f1ec')
-  const clay = paint('#b95a33')
-  const blocks = [0, 1].map(() => new MeshLambertMaterial({ map: blockTexture() }))
+  const rough = Object.values(UNITS).map((unit) => {
+    const side = paint(unit.side)
+    const faces = [0, 1].map(() => new MeshLambertMaterial({ map: blockTexture(unit) }))
+    const cover = [
+      [side, side, side, side, faces[0], side],
+      [faces[1], side, side, side, side, side],
+    ]
+    return { faces, cover, width: unit.width }
+  })
   const walls = [0, 1].map(() => new Mesh<BoxGeometry, MeshLambertMaterial | MeshLambertMaterial[]>(box, plaster))
-  const rough = [
-    [clay, clay, clay, clay, blocks[0], clay],
-    [blocks[1], clay, clay, clay, clay, clay],
-  ]
   const tapes = [0, 1].map(() => new Mesh(box, new MeshLambertMaterial({ map: tapeTexture() })))
   const edges = [0, 1, 2, 3].map(() => new Plane())
   const limits = [0, 1, 2, 3].map(() => new Plane())
   const tiles = new InstancedMesh(box, new MeshLambertMaterial({ clippingPlanes: edges }), MOST * MOST)
   tiles.frustumCulled = false
-  const facing = new InstancedMesh(box, new MeshLambertMaterial(), COLUMNS * ROWS * 2)
+  const glaze = new MeshLambertMaterial()
+  const facing = new InstancedMesh(box, glaze, COLUMNS * ROWS * 2)
   facing.frustumCulled = false
   const random = createRandom(12)
   const color = new Color()
@@ -212,11 +221,21 @@ export function startPlan(section: HTMLElement, read: () => Plan, resize: (width
     const piece = has(current, 'piso') ? current.piece / 100 : 0
     const tile = has(current, 'azulejo') ? current.height : 0
     const diagonal = layout === 'diagonal'
-    const nextShades = `${current.floorLook} ${current.tileColor}`
+    const nextShades = [current.floorLook, current.tileColor, current.tilePattern, current.stone].join()
     if (nextShades !== shades) {
       shades = nextShades
       tint(tiles, tones[current.floorLook] ?? tones.claro, 0.045)
-      tint(facing, colors.find(({ id }) => id === current.tileColor)?.ink ?? TILE_COLOR, 0.07)
+      const printed = current.tilePattern && current.tilePattern !== 'liso'
+      const plain = colors.find(({ id }) => id === current.tileColor)?.ink ?? TILE_COLOR
+      tint(facing, printed ? '#f4f4f4' : plain, 0.07)
+      glaze.map?.dispose()
+      glaze.map = printed ? azulejoTexture(current.tilePattern, current.tileColor) : null
+      if (glaze.map) {
+        glaze.map.wrapS = RepeatWrapping
+        glaze.map.repeat.x = TILE[0] / TILE[1]
+      }
+      glaze.needsUpdate = true
+      furniture.tint(stoneTones[current.stone] ?? COUNTER)
       tiles.instanceColor!.needsUpdate = facing.instanceColor!.needsUpdate = true
     }
     const nextPattern = `${piece} ${layout}`
@@ -252,9 +271,10 @@ export function startPlan(section: HTMLElement, read: () => Plan, resize: (width
     walls[1].scale.set(0.12, wall + 0.14, deep + 0.12)
     walls[1].position.set(left - 0.06, wall / 2 - 0.07, 0.06)
     const raw = has(current, 'parede') && !has(current, 'reboco')
+    const { faces, cover, width: unit } = rough[current.brick === 'bloco' ? 1 : 0]
     walls.forEach((mesh, side) => {
-      mesh.material = raw ? rough[side] : plaster
-      blocks[side].map!.repeat.set((side ? deep : across) / 0.8, wall / 0.4)
+      mesh.material = raw ? cover[side] : plaster
+      faces[side].map!.repeat.set((side ? deep : across) / unit, wall / 0.4)
     })
     pipes.visible = has(current, 'cano')
     pipes.position.set(0, 0, back)

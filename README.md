@@ -10,7 +10,7 @@ Website for my dad, a bricklayer with more than 30 years of experience in Santa 
 
 - **A house that builds itself.** Scrolling takes it from the foundation to the finished house, and each stage introduces one of his services.
 - **A room builder.** Visitors pick the tiles, colors, countertop and floor for a kitchen, a bathroom, a bedroom or a barbecue area. They see the result in 3D and can save a picture of it.
-- **A job planner.** Each room is drawn at real size with furniture in it. The planner goes through sizes, services and a summary, works out the materials without the doors and windows, and sends the whole plan to WhatsApp. A link shares the plan with family, with the data kept in the link itself.
+- **A job planner.** Visitors start from a ready-made job or pick a room, and see it in 3D at real size. The planner counts tiles, boxes, bricks and blocks without the doors and windows, and sends the whole plan to WhatsApp. A link shares the plan with family, with the data kept in the link itself.
 - **A wall to knock down.** Visitors break the old tiles with a sledgehammer and a new wall goes up.
 - **Something to touch in every section.** Bricks and roof tiles flip, the front door opens, the lights switch off, and a hard hat climbs the steps of how he works.
 - **Quotes on WhatsApp.** The button opens a chat with the chosen options and city already written in the message.

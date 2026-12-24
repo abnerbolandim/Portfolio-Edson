@@ -17,6 +17,7 @@ const BLUE = '#3f628c'
 const BRICK = '#b5461d'
 const DARK = '#24272b'
 const STEEL = '#c9ced2'
+const GREEN = '#4f7550'
 
 const legs = (width: number, height: number, depth: number): Block[] =>
   [-1, 1].flatMap((x) =>
@@ -139,6 +140,65 @@ const furniture: Record<RoomId, Piece[]> = {
       ],
     },
   ],
+  lavanderia: [
+    {
+      corner: 'corner',
+      needs: [1.5, 1],
+      blocks: [
+        [BLUE, 0.62, 0.86, 0.6, 0.38, 0, 0.34],
+        [LIGHT, 0.66, 0.05, 0.64, 0.38, 0.86, 0.34],
+        [DARK, 0.36, 0.36, 0.02, 0.38, 0.28, 0.65],
+        [WOOD, 0.7, 0.8, 0.55, 1.1, 0, 0.32],
+        [STONE, 0.74, 0.06, 0.6, 1.1, 0.8, 0.33],
+        [STEEL, 0.44, 0.02, 0.34, 1.1, 0.86, 0.36],
+      ],
+    },
+  ],
+  varanda: [
+    {
+      corner: 'back',
+      needs: [2.2, 1.4],
+      blocks: [
+        [WOOD, 1.5, 0.08, 0.5, 0, 0.38, 0.4],
+        [WOOD, 1.5, 0.42, 0.07, 0, 0.46, 0.16],
+        [WOOD, 0.08, 0.38, 0.46, -0.66, 0, 0.4],
+        [WOOD, 0.08, 0.38, 0.46, 0.66, 0, 0.4],
+      ],
+    },
+    {
+      corner: 'corner',
+      needs: [2.9, 1.2],
+      blocks: [
+        [BRICK, 0.36, 0.36, 0.36, 0.36, 0, 0.36],
+        [GREEN, 0.52, 0.5, 0.52, 0.36, 0.36, 0.36],
+        [GREEN, 0.3, 0.3, 0.3, 0.36, 0.86, 0.36],
+      ],
+    },
+  ],
+  garagem: [
+    {
+      corner: 'middle',
+      needs: [2.2, 4.3],
+      blocks: [
+        [BLUE, 1.6, 0.48, 3.7, 0, 0.24, 0],
+        [DARK, 1.42, 0.42, 1.9, 0, 0.72, -0.15],
+        [BLUE, 1.36, 0.06, 1.6, 0, 1.14, -0.15],
+        [LIGHT, 0.34, 0.12, 0.04, -0.55, 0.46, 1.85],
+        [LIGHT, 0.34, 0.12, 0.04, 0.55, 0.46, 1.85],
+        [DARK, 0.2, 0.52, 0.54, -0.76, 0, 1.15],
+        [DARK, 0.2, 0.52, 0.54, 0.76, 0, 1.15],
+        [DARK, 0.2, 0.52, 0.54, -0.76, 0, -1.15],
+        [DARK, 0.2, 0.52, 0.54, 0.76, 0, -1.15],
+      ],
+    },
+  ],
+  corredor: [
+    {
+      corner: 'middle',
+      needs: [1, 2.8],
+      blocks: [[BLUE, 0.6, 0.03, 2, 0, 0.02, 0.2]],
+    },
+  ],
 }
 
 export function createFurniture(box: BoxGeometry) {
@@ -176,5 +236,7 @@ export function createFurniture(box: BoxGeometry) {
     }
   }
 
-  return { root, arrange }
+  const tint = (stone: string) => paint(STONE).color.set(stone)
+
+  return { root, arrange, tint }
 }

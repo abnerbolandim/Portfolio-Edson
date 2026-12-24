@@ -1,6 +1,7 @@
 import { colors, floors, patterns, stones, walls } from '../data/builder'
 import { cities } from '../data/contact'
 import {
+  bricks,
   buildings,
   jobs,
   layouts,
@@ -26,6 +27,7 @@ export interface Plan {
   layout: string
   height: number
   walls: string
+  brick: string
   floorLook: string
   tileColor: string
   tilePattern: string
@@ -58,7 +60,9 @@ export const has = (plan: Plan, job: string) => plan.jobs.includes(job)
 export const floorOf = (plan: Plan) => plan.width * plan.length
 export const sizeOf = (room: RoomId) => rooms.find(({ id }) => id === room)!.size
 
-export const doorOf = (room: RoomId): Opening => ({ width: room === 'banheiro' ? 0.6 : 0.8, height: 2.1, sill: 0 })
+const DOORS: Partial<Record<RoomId, number>> = { banheiro: 0.6, garagem: 2.4 }
+
+export const doorOf = (room: RoomId): Opening => ({ width: DOORS[room] ?? 0.8, height: 2.1, sill: 0 })
 export const windowOf = (room: RoomId): Opening =>
   room === 'banheiro' ? { width: 0.6, height: 0.6, sill: 1.5 } : { width: 1.2, height: 1.1, sill: 1 }
 
@@ -77,6 +81,7 @@ export const createPlan = (room: RoomId): Plan => {
     layout: 'reto',
     height: 1.5,
     walls: 'todas',
+    brick: 'tijolo',
     floorLook: '',
     tileColor: '',
     tilePattern: '',
@@ -120,12 +125,15 @@ export const figuresOf = (plan: Plan) => {
   const single = Math.max(0, plan.width * plan.height - Math.min(plan.doors, 1) * covered(doorOf(plan.room), plan.height))
   const tile = has(plan, 'azulejo') ? (plan.walls === 'uma' ? single : wallOf(plan, plan.height)) * 1.1 : 0
   const bare = has(plan, 'azulejo') && plan.walls === 'todas'
+  const wall = has(plan, 'parede') ? wallOf(plan, plan.ceiling) : 0
+  const { perMeter } = bricks.find(({ id }) => id === plan.brick)!
   return {
     floor,
     count: Math.ceil(floor / (plan.piece / 100) ** 2 - 0.001),
     skirting: floor && !bare ? Math.max(0, edgeOf(plan) - plan.doors * doorOf(plan.room).width) : 0,
     tile,
-    wall: has(plan, 'parede') ? wallOf(plan, plan.ceiling) : 0,
+    wall,
+    units: Math.ceil(wall * perMeter * 1.1 - 0.001),
     plaster: has(plan, 'reboco') ? wallOf(plan, plan.ceiling) : 0,
   }
 }
@@ -137,7 +145,7 @@ const boxText = (area: number, box: number | undefined) =>
 
 export const listOf = (plans: Plan[], { boxes }: Order) => {
   const all = plans.map((plan) => ({ plan, ...figuresOf(plan) }))
-  const total = (key: 'skirting' | 'tile' | 'wall' | 'plaster') => all.reduce((sum, item) => sum + item[key], 0)
+  const total = (key: 'skirting' | 'tile' | 'plaster') => all.reduce((sum, item) => sum + item[key], 0)
   const list: { name: string; amount: string; kind?: string }[] = pieces.flatMap((piece) => {
     const same = all.filter((item) => item.plan.piece === piece && item.floor)
     if (!same.length) return []
@@ -157,7 +165,13 @@ export const listOf = (plans: Plan[], { boxes }: Order) => {
     const packed = boxText(total('tile'), boxes.azulejo)
     list.push({ name: 'Azulejo', amount: `${format(total('tile'))} m²${packed && ` (${packed})`}`, kind: 'azulejo' })
   }
-  if (total('wall')) list.push({ name: 'Parede nova', amount: `${format(total('wall'))} m²` })
+  for (const { id, name, many } of bricks) {
+    const same = all.filter(({ plan, wall }) => wall && plan.brick === id)
+    if (!same.length) continue
+    const area = same.reduce((sum, { wall }) => sum + wall, 0)
+    const units = same.reduce((sum, item) => sum + item.units, 0)
+    list.push({ name: `Parede, ${name.toLowerCase()} cm`, amount: `${format(area)} m² (${units.toLocaleString('pt-BR')} ${many})` })
+  }
   if (total('plaster')) list.push({ name: 'Reboco', amount: `${format(total('plaster'))} m²` })
   return list
 }
@@ -191,6 +205,7 @@ export const workText = (plan: Plan) =>
         const look = ['azulejo', color, messageOf(patterns, plan.tilePattern)].filter(Boolean).join(' ')
         return `${look} na parede até ${format(plan.height)} m${where}`
       }
+      if (id === 'parede') return `${message} de ${plan.brick === 'bloco' ? 'bloco de concreto' : 'tijolo cerâmico'}`
       if (id === 'bancada' && plan.stone) return `${message} de ${messageOf(stones, plan.stone)}`
       return message
     })
@@ -245,6 +260,7 @@ export const restore = (text: string | null) => {
         layout: option<string>(plan.layout, ids(layouts), base.layout),
         height: number(plan.height, 0.6, ceiling, base.height),
         walls: option<string>(plan.walls, ids(sides), base.walls),
+        brick: option<string>(plan.brick, ids(bricks), base.brick),
         floorLook: option(plan.floorLook, ids(floors), ''),
         tileColor: option(plan.tileColor, ids(colors), ''),
         tilePattern: option(plan.tilePattern, ids(patterns), ''),

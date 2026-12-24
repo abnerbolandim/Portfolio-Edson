@@ -2,8 +2,22 @@
 import Chips from './Chips.astro'
 import WhatsAppIcon from './WhatsAppIcon.astro'
 import { cities, whatsappUrl } from '../data/contact'
-import { colors, floors } from '../data/builder'
-import { buildings, jobs, layouts, materials, pieces, rooms, sides, starts, states, tones } from '../data/planner'
+import { colors, floors, patterns, stones } from '../data/builder'
+import {
+  bricks,
+  buildings,
+  jobs,
+  layouts,
+  materials,
+  pieces,
+  rooms,
+  sides,
+  starters,
+  starts,
+  states,
+  stoneTones,
+  tones,
+} from '../data/planner'
 
 const steps = [
   { id: 'medidas', name: 'Medidas' },
@@ -23,6 +37,7 @@ const floorColors = floors.map(({ id, name }) => {
   const word = name.split(' ')[1]
   return { id, name: word[0].toUpperCase() + word.slice(1), tone: tones[id] }
 })
+const stoneColors = stones.map(({ id, name }) => ({ id, name, tone: stoneTones[id] }))
 const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
 ---
 
@@ -58,6 +73,16 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
           <div class="saved" role="group" aria-label="Cômodos do plano" data-saved></div>
           <button class="more" type="button" data-add>+ Cômodo</button>
         </div>
+        <div class="starters" role="group" aria-label="Comece por um pronto" data-starters>
+          <p>Comece por um pronto</p>
+          {
+            starters.map((starter) => (
+              <button type="button" data-starter={starter.id} aria-pressed="false">
+                {starter.name}
+              </button>
+            ))
+          }
+        </div>
         <Chips legend="Qual é o cômodo?" name="comodo" options={rooms} checked="sala" />
         <div class="sliders">
           {
@@ -91,6 +116,7 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
         <Chips legend="Como está hoje?" name="estado" options={states} />
         <div class="actions">
           <button class="btn btn-dark" type="button" data-go="servicos">Escolher os serviços</button>
+          <button class="plain" type="button" data-twin>Copiar este cômodo</button>
           <button class="plain" type="button" data-remove hidden>Tirar este cômodo</button>
         </div>
       </div>
@@ -115,6 +141,7 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
         </div>
         <div class="detail" data-only="azulejo" hidden>
           <Chips legend="Cor do azulejo" name="cor_azulejo" options={tileColors} />
+          <Chips legend="Desenho do azulejo" name="desenho" options={patterns} />
           <Chips legend="Azulejo em quais paredes?" name="paredes" options={sides} checked="todas" />
           <div class="sliders">
             <label>
@@ -126,6 +153,13 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
             </label>
           </div>
           <p data-tile></p>
+        </div>
+        <div class="detail" data-only="parede" hidden>
+          <Chips legend="Tijolo ou bloco?" name="tijolo" options={bricks} checked="tijolo" />
+          <p data-units></p>
+        </div>
+        <div class="detail" data-only="bancada" hidden>
+          <Chips legend="Pedra da bancada" name="pedra" options={stoneColors} />
         </div>
         <div class="actions">
           <button class="btn btn-dark" type="button" data-go="resumo">Ver o resumo</button>
@@ -513,6 +547,44 @@ const tileColors = colors.map(({ id, name, ink }) => ({ id, name, tone: ink }))
   .note {
     display: grid;
     gap: 10px;
+  }
+
+  .starters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .starters[hidden] {
+    display: none;
+  }
+
+  .starters p {
+    width: 100%;
+    margin-bottom: 2px;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .starters button {
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--brick);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.16s ease, transform 0.16s var(--ease-out);
+  }
+
+  .starters button:active {
+    transform: scale(0.97);
+  }
+
+  .starters [aria-pressed='true'] {
+    background: var(--ink);
   }
 
   .note > span {
