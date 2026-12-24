@@ -4,6 +4,8 @@ const DISTANCE = 1600
 
 export interface Stage {
   scene: Scene
+  camera: PerspectiveCamera
+  renderer: WebGLRenderer
   wake: () => void
 }
 
@@ -43,6 +45,7 @@ export function createStage(
     camera.fov = (Math.atan(height / 2 / DISTANCE) * 360) / Math.PI
     camera.position.set(width / 2, -height / 2, DISTANCE)
     camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
     resize(width, height)
     wake()
   }).observe(box)
@@ -53,5 +56,5 @@ export function createStage(
   }).observe(box)
   document.addEventListener('visibilitychange', wake)
 
-  return { scene, wake }
+  return { scene, camera, renderer, wake }
 }
