@@ -12,6 +12,7 @@ export const cities = ["Santa Bárbara d'Oeste", 'Americana', 'Limeira']
 export const links = [
   { href: '/#servicos', label: 'Serviços' },
   { href: '/#como-funciona', label: 'Como funciona' },
+  { href: '/#planejar', label: 'Planejar' },
   { href: '/#sobre', label: 'Sobre' },
   { href: '/#contato', label: 'Contato' },
 ]

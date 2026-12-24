@@ -1,0 +1,373 @@
+---
+import WhatsAppIcon from './WhatsAppIcon.astro'
+import { whatsappUrl } from '../data/contact'
+import { jobs, pieces, rooms, starts } from '../data/planner'
+
+const sides = [
+  { id: 'largura', name: 'Largura', value: rooms[0].size[0] },
+  { id: 'comprimento', name: 'Comprimento', value: rooms[0].size[1] },
+]
+---
+
+<section class="section planner" id="planejar" data-planner data-needs-script>
+  <div class="wrap">
+    <div class="text">
+      <h2>Planeje a sua obra</h2>
+      <p>Monte cada cômodo no tamanho real. O plano vai pronto na mensagem.</p>
+    </div>
+    <div class="plan" data-plan aria-hidden="true">
+      <canvas></canvas>
+      <span class="size" data-size="largura"></span>
+      <span class="size" data-size="comprimento"></span>
+      <span class="handle" data-handle></span>
+    </div>
+    <form autocomplete="off">
+      <div class="saved" data-saved hidden></div>
+      <fieldset>
+        <legend>Qual é o cômodo?</legend>
+        <div class="chips">
+          {
+            rooms.map((room, position) => (
+              <label>
+                <input type="radio" name="comodo" value={room.id} checked={position === 0} />
+                <span>{room.name}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+      <div class="sliders">
+        {
+          sides.map((side) => (
+            <label>
+              <span>
+                {side.name}
+                <output data-value={side.id} />
+              </span>
+              <input type="range" name={side.id} min="1" max="10" step="0.1" value={side.value} />
+            </label>
+          ))
+        }
+      </div>
+      <fieldset>
+        <legend>O que você quer fazer?</legend>
+        <div class="chips">
+          {
+            jobs.map((job) => (
+              <label>
+                <input type="checkbox" name="servico" value={job.id} checked={job.id === 'piso'} />
+                <span>{job.name}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+      <fieldset data-only="piso">
+        <legend>Tamanho do piso</legend>
+        <div class="chips">
+          {
+            pieces.map((piece) => (
+              <label>
+                <input type="radio" name="peca" value={piece} checked={piece === 60} />
+                <span>
+                  {piece} × {piece} cm
+                </span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+      <div class="sliders" data-only="azulejo" hidden>
+        <label>
+          <span>
+            Altura do azulejo
+            <output data-value="altura" />
+          </span>
+          <input type="range" name="altura" min="0.6" max="2.7" step="0.1" value="1.5" />
+        </label>
+      </div>
+      <div class="sum" role="status" data-sum></div>
+      <div class="actions">
+        <button class="btn btn-dark" type="button" data-add>Adicionar outro cômodo</button>
+        <button class="plain" type="button" data-remove hidden>Tirar este cômodo</button>
+      </div>
+      <fieldset>
+        <legend>Quando quer começar?</legend>
+        <div class="chips">
+          {
+            starts.map((start) => (
+              <label>
+                <input type="radio" name="inicio" value={start.id} />
+                <span>{start.name}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+      <a class="btn" href={whatsappUrl} target="_blank" rel="noopener" data-send>
+        <WhatsAppIcon />
+        Enviar o meu plano
+      </a>
+      <p>Conta aproximada, sem descontar portas e janelas. A medida certa eu tiro na visita.</p>
+    </form>
+  </div>
+</section>
+
+<script>
+  import '../scripts/planner'
+</script>
+
+<style>
+  .planner {
+    background: var(--cement);
+    color: var(--ink);
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(24px, 4vw, 72px);
+  }
+
+  .text > p {
+    max-width: 36ch;
+    margin-top: 16px;
+    font-size: 1.125rem;
+  }
+
+  .plan {
+    position: sticky;
+    top: calc(var(--header) + 16px);
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: start;
+    height: min(680px, 100svh - var(--header) - 32px);
+    user-select: none;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .size,
+  .handle {
+    position: absolute;
+    left: 0;
+    top: 0;
+    visibility: hidden;
+  }
+
+  .planner[data-ready] .size,
+  .planner[data-ready] .handle {
+    visibility: visible;
+  }
+
+  .size {
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--ink);
+    color: #fff;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .handle {
+    width: 52px;
+    height: 52px;
+    border: 5px solid #fff;
+    border-radius: 50%;
+    background: var(--brick);
+    box-shadow: 0 6px 16px rgb(33 36 40 / 0.35);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .handle:active {
+    cursor: grabbing;
+  }
+
+  form {
+    display: grid;
+    gap: 26px;
+    align-content: start;
+    min-width: 0;
+    margin-top: 32px;
+  }
+
+  form > [hidden] {
+    display: none;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: 10px;
+    padding: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .chips,
+  .saved,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chips label {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .chips input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .chips span,
+  .saved :global(button) {
+    display: grid;
+    place-items: center;
+    min-height: 46px;
+    padding: 0 15px;
+    border: 2px solid #7a8086;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-out);
+  }
+
+  .chips label:active span,
+  .saved :global(button:active) {
+    transform: scale(0.97);
+  }
+
+  .chips input:checked + span,
+  .saved :global([aria-pressed='true']) {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .chips input:focus-visible + span {
+    outline: 3px solid var(--brick);
+    outline-offset: 3px;
+  }
+
+  .sliders {
+    display: grid;
+    gap: 10px;
+  }
+
+  .sliders span {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .sliders input {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    accent-color: var(--brick);
+    color-scheme: light;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+
+  .sum {
+    display: grid;
+    gap: 6px;
+  }
+
+  .sum :global(strong) {
+    font-family: var(--display);
+    font-size: clamp(2.5rem, 4.6vw, 3.75rem);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .plain {
+    min-height: 46px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  .btn {
+    justify-self: start;
+    border: 0;
+    cursor: pointer;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .chips label:hover span,
+    .saved :global(button:hover) {
+      border-color: var(--ink);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .wrap {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+
+    .plan {
+      top: var(--header);
+      z-index: 1;
+      grid-column: 1;
+      grid-row: auto;
+      height: clamp(230px, 38svh, 340px);
+      margin: 12px -20px 0;
+      background: var(--cement);
+    }
+
+    form {
+      margin-top: 16px;
+    }
+
+    form > .btn,
+    .actions .btn {
+      justify-self: stretch;
+      justify-content: center;
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 760px) and (max-height: 520px) {
+    .plan {
+      position: relative;
+      top: 0;
+    }
+  }
+</style>
