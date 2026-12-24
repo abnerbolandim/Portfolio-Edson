@@ -1,4 +1,5 @@
-import { CanvasTexture, MirroredRepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
+import { CanvasTexture, MirroredRepeatWrapping, SRGBColorSpace } from 'three'
+import { colors, patterns } from '../../data/builder'
 import { createRandom } from './math'
 
 function draw(width: number, height: number, paint: (context: CanvasRenderingContext2D) => void) {
@@ -23,6 +24,8 @@ const stones: Record<string, Stone> = {
   preto: { base: '#17181a', specks: ['#0c0d0e', '#2a2c2f', '#3c3f43', '#1f2123'] },
   verde: { base: '#223029', specks: ['#121b16', '#3a5144', '#6f7350', '#1a2620'] },
   cinza: { base: '#6b6e71', specks: ['#303336', '#8d9094', '#b9bbbd', '#4a4d50'] },
+  marrom: { base: '#4a3428', specks: ['#2a1d16', '#74513c', '#9a7357', '#1c1512'] },
+  bege: { base: '#c9b592', specks: ['#a08a66', '#e0d2b5', '#7d6a4e', '#d6bf94'] },
 }
 
 export function stoneTexture(id: string) {
@@ -60,13 +63,47 @@ export function stoneTexture(id: string) {
   return texture
 }
 
-const loader = new TextureLoader()
+export function azulejoTexture(patternId: string, colorId: string) {
+  const pattern = patterns.find(({ id }) => id === patternId) ?? patterns[0]
+  const color = colors.find(({ id }) => id === colorId) ?? colors[0]
+  return draw(256, 256, (context) => {
+    context.fillStyle = color.base
+    context.fillRect(0, 0, 256, 256)
+    context.fillStyle = color.ink
+    context.fill(new Path2D(pattern.path))
+  })
+}
 
-export async function azulejoTexture(id: string) {
-  const texture = await loader.loadAsync(`/azulejos/${id}.svg`)
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
+const floorTones: Record<string, string> = {
+  claro: '#ffffff',
+  cinza: '#a3a7aa',
+  grafite: '#565b61',
+  madeira: '#b98d63',
+  terracota: '#c17a5a',
+}
+
+export function floorTexture(id: string) {
+  const random = createRandom(5)
+  return draw(256, 256, (context) => {
+    context.fillStyle = floorTones[id] ?? floorTones.claro
+    context.fillRect(0, 0, 256, 256)
+    if (id !== 'madeira') return
+    for (let plank = 0; plank < 4; plank++) {
+      context.fillStyle = `rgba(60, 32, 14, ${random() * 0.22})`
+      context.fillRect(0, plank * 64, 256, 64)
+      for (let line = 0; line < 14; line++) {
+        const y = plank * 64 + random() * 64
+        context.strokeStyle = `rgba(58, 32, 16, ${0.08 + random() * 0.22})`
+        context.lineWidth = 0.6 + random() * 1.6
+        context.beginPath()
+        context.moveTo(0, y)
+        context.bezierCurveTo(80, y + (random() - 0.5) * 9, 170, y + (random() - 0.5) * 9, 256, y)
+        context.stroke()
+      }
+      context.fillStyle = 'rgba(30, 16, 8, 0.6)'
+      context.fillRect(0, plank * 64, 256, 1.5)
+    }
+  })
 }
 
 export function groundFade() {

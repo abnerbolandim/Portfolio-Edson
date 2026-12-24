@@ -5,23 +5,31 @@ export interface View {
   tilt: number
   target: [number, number, number]
   fit: [number, number]
+  cut: number
 }
 
-export const views: View[] = [
-  { turn: 31, tilt: 8, target: [0.2, 1.95, 0.4], fit: [11.6, 7] },
-  { turn: -30, tilt: 21, target: [0, 1.35, 0.4], fit: [13.2, 7.4] },
-  { turn: 27, tilt: 24, target: [0.2, 1.9, 0.3], fit: [13.4, 7.6] },
-  { turn: 5, tilt: 5, target: [2.1, 1.22, -1.2], fit: [3.9, 2.7] },
-  { turn: 3, tilt: 8, target: [2.2, 1.22, -0.6], fit: [2.9, 2] },
-  { turn: 5, tilt: 9, target: [2.2, 1.2, -0.8], fit: [3.3, 2.3] },
-  { turn: 34, tilt: 7, target: [0.1, 1.9, 0.4], fit: [11.8, 7] },
+const WHOLE = 60
+
+const steps: View[] = [
+  { turn: 31, tilt: 8, target: [0.2, 1.95, 0.4], fit: [11.6, 7], cut: WHOLE },
+  { turn: -30, tilt: 21, target: [0, 1.35, 0.4], fit: [13.2, 7.4], cut: WHOLE },
+  { turn: 27, tilt: 24, target: [0.2, 1.9, 0.3], fit: [13.4, 7.6], cut: WHOLE },
+  { turn: 5, tilt: 5, target: [2.1, 1.22, -1.2], fit: [3.9, 2.7], cut: WHOLE },
+  { turn: 3, tilt: 8, target: [2.2, 1.22, -0.6], fit: [2.9, 2], cut: WHOLE },
 ]
 
-export function viewAt(step: number): View {
-  const index = Math.min(Math.floor(step), views.length - 2)
-  const amount = smooth(Math.min(step - index, 1))
-  const from = views[index]
-  const to = views[index + 1]
+export const rooms: Record<string, View> = {
+  cozinha: { turn: 5, tilt: 9, target: [2.2, 1.2, -0.8], fit: [3.3, 2.3], cut: WHOLE },
+  banheiro: { turn: 4, tilt: 9, target: [-1.95, 1.18, -1.7], fit: [3.9, 2.5], cut: 3.7 },
+  gourmet: { turn: 66, tilt: 10, target: [4.6, 1.3, -0.25], fit: [4.3, 3.1], cut: WHOLE },
+}
+
+const night: View = { turn: 34, tilt: 7, target: [0.1, 1.9, 0.4], fit: [11.8, 7], cut: WHOLE }
+const nightWithGrill: View = { turn: 38, tilt: 8, target: [0.9, 1.9, 0.2], fit: [13.6, 7.2], cut: WHOLE }
+
+export const LAST_STEP = steps.length + 1
+
+export function blend(from: View, to: View, amount: number): View {
   const mix = (a: number, b: number) => lerp(a, b, amount)
   const zoom = (a: number, b: number) => Math.exp(lerp(Math.log(a), Math.log(b), amount))
   return {
@@ -33,5 +41,12 @@ export function viewAt(step: number): View {
       mix(from.target[2], to.target[2]),
     ],
     fit: [zoom(from.fit[0], to.fit[0]), zoom(from.fit[1], to.fit[1])],
+    cut: zoom(from.cut, to.cut),
   }
+}
+
+export function viewAt(step: number, room: View, grill: number): View {
+  const views = [...steps, room, blend(night, nightWithGrill, grill)]
+  const index = Math.min(Math.floor(step), LAST_STEP - 1)
+  return blend(views[index], views[index + 1], smooth(Math.min(step - index, 1)))
 }

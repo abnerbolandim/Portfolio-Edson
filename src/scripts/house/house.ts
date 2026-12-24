@@ -3,6 +3,7 @@ import {
   CylinderGeometry,
   DoubleSide,
   Group,
+  LatheGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -10,6 +11,7 @@ import {
   PointLight,
   SphereGeometry,
   TorusGeometry,
+  Vector2,
   Vector3,
   type BufferGeometry,
   type Material,
@@ -17,7 +19,7 @@ import {
 } from 'three'
 import { Layer, type Piece } from './layer'
 import { clayTile, hollowBlock, layWall, slab, wallSkin, type Opening } from './shapes'
-import { azulejoTexture, stoneTexture } from './textures'
+import { azulejoTexture, floorTexture, stoneTexture } from './textures'
 import { clamp, createRandom, range } from './math'
 
 export interface Build {
@@ -53,7 +55,7 @@ const toPieces = (boxes: Box[]): Piece[] =>
 const paint = (color: string, roughness = 0.85, metalness = 0) =>
   new MeshStandardMaterial({ color, roughness, metalness })
 
-export function createHouse(detailed: boolean, onReady: () => void) {
+export function createHouse(detailed: boolean) {
   const group = new Group()
   const random = createRandom(42)
   const box = new BoxGeometry(1, 1, 1)
@@ -279,8 +281,8 @@ export function createHouse(detailed: boolean, onReady: () => void) {
   })
   const outline: [number, number][] = [
     [LEFT - 0.03, 0],
-    [RIGHT, 0],
-    [RIGHT, TALL],
+    [RIGHT - 0.03, 0],
+    [RIGHT - 0.03, TALL],
     [LEFT - 0.03, TALL],
   ]
   const skins: [BufferGeometry, (mesh: Mesh) => void][] = [
@@ -374,6 +376,7 @@ export function createHouse(detailed: boolean, onReady: () => void) {
   )
   panes.mesh.castShadow = false
 
+  const floorMaterial = new MeshStandardMaterial({ map: floorTexture('claro'), roughness: 0.32, metalness: 0.05 })
   const floor: Piece[] = []
   for (let column = 0; column < 13; column++) {
     for (let row = 0; row < 8; row++) {
@@ -392,7 +395,7 @@ export function createHouse(detailed: boolean, onReady: () => void) {
     }
   }
   add(
-    new Layer(new BoxGeometry(0.608, 0.03, 0.598), paint('#ffffff', 0.32, 0.05), floor, {
+    new Layer(new BoxGeometry(0.608, 0.03, 0.598), floorMaterial, floor, {
       tones: ['#c9c7c2', '#c2c0bb', '#cfcdc8'],
       from: [0, 0.9, 0],
     }),
@@ -410,7 +413,20 @@ export function createHouse(detailed: boolean, onReady: () => void) {
       })
     }
   }
-  const azulejo = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.22, metalness: 0.02 })
+  for (let column = 0; column < 14; column++) {
+    for (let row = 0; row < 9; row++) {
+      wall.push({
+        position: [-3.87 + column * size, 0.16 + row * size, BACK + THICK + 0.035],
+        rotation: [0, 0, (Math.floor(random() * 4) * Math.PI) / 2],
+        delay: (row * 1.3 + column * 0.5) / 18,
+      })
+    }
+  }
+  const azulejo = new MeshStandardMaterial({
+    map: azulejoTexture('curvas', 'azul'),
+    roughness: 0.22,
+    metalness: 0.02,
+  })
   let laid = 1
   let direction = 0
   let nextTile: Texture | undefined
@@ -418,19 +434,10 @@ export function createHouse(detailed: boolean, onReady: () => void) {
     Math.min(range(build.tiles, 0.32, 1), laid),
   )
   const useTile = (texture: Texture) => {
+    azulejo.map?.dispose()
     azulejo.map = texture
     azulejo.needsUpdate = true
   }
-  const tileTextures = new Map<string, Promise<Texture>>()
-  const loadTile = (id: string) => {
-    if (!tileTextures.has(id)) tileTextures.set(id, azulejoTexture(id))
-    return tileTextures.get(id)!
-  }
-  loadTile('curvas').then((texture) => {
-    if (!azulejo.map) useTile(texture)
-    onReady()
-  })
-
   const cabinet = paint('#30343a', 0.55)
   boxes(
     cabinet,
@@ -487,14 +494,145 @@ export function createHouse(detailed: boolean, onReady: () => void) {
   const bulbs = lamps(new SphereGeometry(0.055, 20, 14), glow, 1.92)
   bulbs.mesh.castShadow = false
 
+  slabs(stone, slab(1.7, 0.06, 0.52), [-1, 0.86, -2.14], 0.24)
+  boxes(cabinet, [[-1, 0.64, -2.16, 1.6, 0.36, 0.46]], (build) => range(build.finish, 0.1, 0.3), false, 1)
+  metal(bowl, ceramic, [-1, 0.96, -2.12], 0.4)
+  metal(new CylinderGeometry(0.018, 0.022, 0.32, 16), chrome, [-1, 1.05, -2.36], 0.44)
+  const tap = new TorusGeometry(0.09, 0.016, 12, 28, Math.PI)
+  tap.rotateY(Math.PI / 2)
+  metal(tap, chrome, [-1, 1.21, -2.27], 0.46)
+  const mirror = new CylinderGeometry(0.42, 0.42, 0.025, 56)
+  mirror.rotateX(Math.PI / 2)
+  const silver = paint('#dfe8ee', 0.05, 0.95)
+  silver.envMapIntensity = 3.2
+  metal(mirror, silver, [-1, 1.74, -2.36], 0.5)
+  const rimGeometry = new TorusGeometry(0.425, 0.014, 12, 64)
+  metal(rimGeometry, frame, [-1, 1.74, -2.35], 0.5)
+
+  const seat = new LatheGeometry(
+    [
+      [0, 0],
+      [0.13, 0],
+      [0.12, 0.12],
+      [0.15, 0.26],
+      [0.21, 0.38],
+      [0.21, 0.41],
+      [0, 0.415],
+    ].map(([x, y]) => new Vector2(x, y)),
+    40,
+  )
+  seat.scale(0.92, 1, 1.3)
+  metal(seat, ceramic, [-2.32, 0.03, -1.86], 0.36)
+  metal(new BoxGeometry(0.4, 0.4, 0.17), ceramic, [-2.32, 0.62, -2.3], 0.38)
+  metal(new CylinderGeometry(0.03, 0.03, 0.02, 20), chrome, [-2.32, 0.83, -2.3], 0.42)
+
+  const showerGlass = boxes(
+    glass,
+    [[-2.78, 1.05, -1.78, 0.02, 2.05, 1.2]],
+    (build) => range(build.finish, 0.45, 0.65),
+    false,
+    1,
+  )
+  showerGlass.mesh.castShadow = false
+  boxes(chrome, [[-2.78, 2.09, -1.78, 0.03, 0.03, 1.2]], (build) => range(build.finish, 0.45, 0.65), false, 1)
+  metal(new CylinderGeometry(0.014, 0.014, 1.15, 12), chrome, [-3.4, 1.55, -2.34], 0.44)
+  const arm = new CylinderGeometry(0.014, 0.014, 0.34, 12)
+  arm.rotateX(Math.PI / 2)
+  metal(arm, chrome, [-3.4, 2.12, -2.18], 0.46)
+  metal(new CylinderGeometry(0.13, 0.13, 0.025, 36), chrome, [-3.4, 2.09, -2.02], 0.48)
+  metal(new CylinderGeometry(0.035, 0.035, 0.05, 20), chrome, [-3.4, 1.05, -2.32], 0.48)
+
+  let grill = 0
+  let grillGoal = 0
+  const grillPart = (start: number, end: number) => () => range(grill, start, end)
+  const outside = RIGHT + 0.06
+  boxes(concrete, [[outside + 1.3, -0.14, -0.3, 2.6, 0.2, 4.6]], grillPart(0, 0.2), true, 1)
+  const grillBricks: Piece[] = []
+  const stack = (x0: number, x1: number, z0: number, z1: number, bottom: number, top: number) => {
+    const height = top - bottom
+    const half = THICK / 2
+    const lift = (piece: Piece): Piece => ({ ...piece, delay: (piece.position[1] + piece.delay * 0.1) / 5 })
+    const wallOf = (from: number, to: number, turn: number, place: (along: number, up: number) => [number, number, number]) =>
+      grillBricks.push(...layWall({ from, to, height, brick, turn, place }).map(lift))
+    wallOf(z0, z1, Math.PI / 2, (along, up) => [x1 - half, bottom + up, along])
+    if (x1 - x0 > THICK * 2.2) {
+      wallOf(x0, x1 - THICK, 0, (along, up) => [along, bottom + up, z0 + half])
+      wallOf(x0, x1 - THICK, 0, (along, up) => [along, bottom + up, z1 - half])
+    }
+  }
+  stack(outside, outside + 0.74, 0.4, 1.6, -0.04, 0.81)
+  for (const z of [0.48, 1.52]) {
+    grillBricks.push(
+      ...layWall({
+        from: outside,
+        to: outside + 0.74,
+        height: 0.68,
+        brick,
+        place: (along, up) => [along, 0.87 + up, z],
+      }).map((piece) => ({ ...piece, delay: piece.position[1] / 5 })),
+    )
+  }
+  stack(outside, outside + 0.74, 0.4, 1.6, 1.62, 2.3)
+  stack(outside + 0.3, outside + 0.74, 0.74, 1.26, 2.36, 4.82)
+  add(
+    new Layer(brickGeometry, clay, grillBricks, { tones: brickTones, span: 0.14, seed: 53, from: [0.5, 0.9, 0] }),
+    grillPart(0.12, 0.92),
+  )
+  boxes(
+    concrete,
+    [
+      [outside + 0.37, 1.585, 1, 0.8, 0.07, 1.26, 0],
+      [outside + 0.37, 2.33, 1, 0.8, 0.06, 1.26, 0.6],
+      [outside + 0.52, 4.85, 1, 0.54, 0.06, 0.62, 1],
+    ],
+    grillPart(0.4, 1),
+  )
+  boxes(paint('#15110f', 0.95), [[outside + 0.03, 1.2, 1, 0.04, 0.72, 0.9]], grillPart(0.3, 0.45), false, 1)
+  const coal = new MeshBasicMaterial({ color: '#f2561d', toneMapped: false })
+  const embers: Box[] = []
+  for (let index = 0; index < 46; index++) {
+    embers.push([outside + 0.16 + random() * 0.46, 0.9, 0.66 + random() * 0.68, 0.035 + random() * 0.03, 0.035, 0.04, random()])
+  }
+  boxes(coal, embers, grillPart(0.8, 1)).mesh.castShadow = false
+  const bars: Box[] = []
+  for (let index = 0; index < 13; index++) {
+    bars.push([outside + 0.38, 1.12, 0.62 + index * 0.0634, 0.66, 0.012, 0.012, index / 13])
+  }
+  boxes(chrome, bars, grillPart(0.7, 0.95))
+
+  const outdoor = (material: Material, geometry: BufferGeometry, at: [number, number, number], start: number) =>
+    add(new Layer(geometry, material, [{ position: at, delay: 0 }], { from: [0, 0.8, 0], span: 1 }), grillPart(start, start + 0.25))
+  outdoor(stone, slab(0.78, 0.06, 1.24), [outside + 0.39, 0.84, 1], 0.28)
+  outdoor(cabinet, new BoxGeometry(0.56, 0.82, 2.1), [outside + 0.28, 0.37, -0.7], 0.3)
+  outdoor(stone, slab(0.66, 0.06, 2.2), [outside + 0.33, 0.84, -0.7], 0.45)
+  outdoor(ceramic, bowl, [outside + 0.36, 0.94, -1.1], 0.65)
+  outdoor(chrome, new CylinderGeometry(0.018, 0.022, 0.36, 16), [outside + 0.07, 1.05, -1.1], 0.7)
+  const outdoorTap = new TorusGeometry(0.09, 0.016, 12, 28, Math.PI)
+  outdoor(chrome, outdoorTap, [outside + 0.16, 1.23, -1.1], 0.72)
+  const splash: Piece[] = []
+  for (let column = 0; column < 7; column++) {
+    for (let row = 0; row < 4; row++) {
+      splash.push({
+        position: [outside - 0.02, 1.03 + row * size, 0.2 - column * size],
+        rotation: [0, Math.PI / 2, (Math.floor(random() * 4) * Math.PI) / 2],
+        delay: (row + column * 0.5) / 7,
+      })
+    }
+  }
+  const splashLayer = new Layer(new BoxGeometry(0.282, 0.282, 0.05), azulejo, splash, { from: [0.9, 0, 0] })
+  splashLayer.orderYFirst()
+  add(splashLayer, () => Math.min(range(grill, 0.55, 1), laid))
+
   const lights = [
     new PointLight('#ffbe78', 0, 9, 1.6),
     new PointLight('#ffb870', 0, 7, 1.6),
     new PointLight('#ffc88c', 0, 7, 1.8),
+    new PointLight('#ff8a3c', 0, 4, 1.6),
   ]
   lights[0].position.set(2.2, 1.75, 0.3)
   lights[1].position.set(-2.4, 1.9, 0)
   lights[2].position.set(2.05, 2.2, FRONT + 0.9)
+  lights[3].position.set(outside + 0.6, 1.2, 1)
   group.add(...lights)
   let power = 0
   steps.push((build) => {
@@ -513,17 +651,34 @@ export function createHouse(detailed: boolean, onReady: () => void) {
       lights[0].intensity = power * (16 + night * 6)
       lights[1].intensity = power * (14 + night * 10)
       lights[2].intensity = power * night * 9
+      lights[3].intensity = range(grill, 0.8, 1) * (3 + night * 5)
     },
     setStone(id: string) {
       stone.map?.dispose()
       stone.map = stoneTexture(id)
       stone.needsUpdate = true
     },
-    async setTile(id: string, instant: boolean) {
-      nextTile = await loadTile(id)
+    setFloor(id: string) {
+      floorMaterial.map?.dispose()
+      floorMaterial.map = floorTexture(id)
+      floorMaterial.needsUpdate = true
+    },
+    setTile(pattern: string, color: string, instant: boolean) {
+      nextTile = azulejoTexture(pattern, color)
       if (instant) useTile(nextTile)
       else direction = -1
-      onReady()
+    },
+    showGrill(shown: boolean) {
+      grillGoal = shown ? 1 : 0
+    },
+    growGrill(delta: number, instant: boolean) {
+      if (grill === grillGoal) return false
+      const speed = grillGoal ? delta / 2.2 : -delta / 0.9
+      grill = instant ? grillGoal : clamp(grill + speed)
+      return true
+    },
+    get grill() {
+      return grill
     },
     swapTiles(delta: number) {
       if (!direction) return false

@@ -16,8 +16,8 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { createHouse, type Build } from './house'
 import { clamp, damp, lerp, range, smooth } from './math'
-import { groundFade, stoneTexture } from './textures'
-import { viewAt } from './views'
+import { floorTexture, groundFade, stoneTexture } from './textures'
+import { blend, rooms, viewAt } from './views'
 
 interface Frame {
   x: number
@@ -80,7 +80,7 @@ export function startHouse(root: HTMLElement) {
 
   const sunDay = new Color('#ffe2c2')
   const sunNight = new Color('#7f9fd0')
-  const house = createHouse(!coarse, () => wake())
+  const house = createHouse(!coarse)
   scene.add(house.group)
 
   let width = 0
@@ -99,6 +99,10 @@ export function startHouse(root: HTMLElement) {
   let spinSpeed = 0
   let dragging = false
   let turned = 0
+  let room = 'cozinha'
+  let roomStart = rooms.cozinha
+  let roomView = rooms.cozinha
+  let roomTime = 1
 
   const measure = () => {
     width = stage.clientWidth
@@ -154,7 +158,7 @@ export function startHouse(root: HTMLElement) {
   }
 
   const placeCamera = () => {
-    const view = viewAt(step)
+    const view = viewAt(step, roomView, smooth(house.grill))
     const index = Math.min(Math.floor(step), frames.length - 2)
     const amount = smooth(step - index)
     const from = frames[index]
@@ -172,7 +176,7 @@ export function startHouse(root: HTMLElement) {
     )
     camera.lookAt(x, y, z)
     camera.aspect = width / height
-    camera.near = Math.max(distance * 0.2, 0.5)
+    camera.near = Math.max(distance * 0.2, distance - view.cut, 0.5)
     camera.far = distance + 40
     const centerX = mix('x') + mix('width') / 2
     const centerY = mix('y') + mix('height') / 2
@@ -224,13 +228,19 @@ export function startHouse(root: HTMLElement) {
       build.finish = Math.min(build.finish, range(intro, 0.6, 1))
     }
     const swapping = house.swapTiles(delta)
+    house.showGrill(room === 'gourmet' && step > 4.4)
+    const growing = house.growGrill(delta, calm)
+    if (roomTime < 1) {
+      roomTime = calm ? 1 : Math.min(roomTime + delta / 1.3, 1)
+      roomView = blend(roomStart, rooms[room], smooth(roomTime))
+    }
     if (house.update(build)) renderer.shadowMap.needsUpdate = true
     placeHouse(delta)
     placeLight()
     placeCamera()
     paintText()
     renderer.render(scene, camera)
-    if (step !== goal || sway !== swayGoal || intro < 1 || swapping || spinSpeed) wake()
+    if (step !== goal || sway !== swayGoal || intro < 1 || swapping || growing || roomTime < 1 || spinSpeed) wake()
     else last = 0
   }
 
@@ -251,7 +261,9 @@ export function startHouse(root: HTMLElement) {
   wake()
 
   addEventListener('scroll', () => { readScroll(); wake() }, { passive: true })
-  new ResizeObserver(resize).observe(stage)
+  const sizes = new ResizeObserver(resize)
+  sizes.observe(stage)
+  texts.forEach((text) => sizes.observe(text))
   document.fonts.ready.then(resize)
   document.addEventListener('visibilitychange', wake)
   new IntersectionObserver(([entry]) => {
@@ -300,14 +312,24 @@ export function startHouse(root: HTMLElement) {
   root.addEventListener('pointerup', release)
   root.addEventListener('pointercancel', release)
 
+  const choice = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value
   root.addEventListener('change', (event) => {
     const { name, value } = event.target as HTMLInputElement
-    if (name === 'azulejo') house.setTile(value, calm)
+    if (name === 'comodo') {
+      room = value
+      roomStart = roomView
+      roomTime = 0
+    }
+    if (name === 'azulejo' || name === 'cor') house.setTile(choice('azulejo'), choice('cor'), calm)
     if (name === 'bancada') house.setStone(value)
+    if (name === 'piso') house.setFloor(value)
     wake()
   })
   root.querySelectorAll<HTMLElement>('[data-stone]').forEach((swatch) => {
     swatch.append(stoneTexture(swatch.dataset.stone!).image as HTMLCanvasElement)
+  })
+  root.querySelectorAll<HTMLElement>('[data-floor]').forEach((swatch) => {
+    swatch.append(floorTexture(swatch.dataset.floor!).image as HTMLCanvasElement)
   })
 
   root.dataset.ready = ''
