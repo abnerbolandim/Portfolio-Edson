@@ -9,7 +9,9 @@ Website for my dad, a bricklayer with more than 30 years of experience in Santa 
 ## What it does
 
 - **A house that builds itself.** Scrolling takes it from the foundation to the finished house, and each stage introduces one of his services.
-- **A room builder.** Visitors pick the tiles, colors, countertop and floor for a kitchen, a bathroom, a bedroom or a barbecue area, and see the result in 3D.
+- **A room builder.** Visitors pick the tiles, colors, countertop and floor for a kitchen, a bathroom, a bedroom or a barbecue area. They see the result in 3D and can save a picture of it.
+- **A job planner.** Each room is drawn at real size with furniture in it. The planner works out the floor and wall tiles, and sends the whole plan to WhatsApp.
+- **A wall to knock down.** Visitors break the old tiles with a sledgehammer and a new wall goes up.
 - **Something to touch in every section.** Bricks and roof tiles flip, the front door opens, the lights switch off, and a hard hat climbs the steps of how he works.
 - **Quotes on WhatsApp.** The button opens a chat with the chosen options and city already written in the message.
 
@@ -38,10 +40,15 @@ npm run dev
 | --- | --- |
 | `src/pages` | Home and privacy page |
 | `src/components` | Page sections |
-| `src/data` | Services, contact details and builder options |
+| `src/data` | Services, contact messages, builder and planner options |
 | `src/scripts/house` | The 3D house: geometry, textures, camera and scene |
+| `vercel.json` | Security headers and the WhatsApp redirect |
 
 To add a tile, color, countertop or floor, start with `src/data/builder.ts`. New stones and floors also need a texture in `src/scripts/house/textures.ts`.
+
+## Security
+
+The site is static: there is no database, no server code and no form that sends anything on its own. The headers in `vercel.json` only allow scripts from the site itself and stop other sites from embedding it. The phone number is kept out of the HTML to make it harder for spam bots to collect.
 
 ## Accessibility and privacy
 
