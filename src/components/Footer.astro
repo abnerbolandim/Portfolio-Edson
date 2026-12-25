@@ -1,6 +1,6 @@
 ---
 import { links } from '../data/contact'
-import { services } from '../data/services'
+import { servicesWithPage } from '../data/services'
 
 const year = new Date().getFullYear()
 ---
@@ -9,10 +9,11 @@ const year = new Date().getFullYear()
   <div class="wrap footer-inner">
     <nav aria-label="Rodapé">
       {links.map((link) => <a href={link.href}>{link.label}</a>)}
-      <a href="/privacidade">Privacidade</a>
+      <a href="/privacidade/">Privacidade</a>
     </nav>
     <nav aria-label="Serviços">
-      {services.map(({ slug, title }) => <a href={`/servicos/${slug}`}>{title}</a>)}
+      {servicesWithPage.map(({ slug, title }) => <a href={`/servicos/${slug}/`}>{title}</a>)}
+      <a href="/calculadora/">Calculadora</a>
     </nav>
     <p>© {year} Edson Bolandim, Obras e Reformas</p>
     <p>

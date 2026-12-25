@@ -5,17 +5,19 @@ import alvenariaTall from '../assets/alvenaria-celular.webp'
 import alvenaria from '../assets/alvenaria.webp'
 import azulejoTall from '../assets/azulejo-e-porcelanato-celular.webp'
 import azulejo from '../assets/azulejo-e-porcelanato.webp'
+import banheiroTall from '../assets/reforma-de-banheiro-celular.webp'
+import banheiro from '../assets/reforma-de-banheiro.webp'
 import geraisTall from '../assets/servicos-gerais-celular.webp'
 import gerais from '../assets/servicos-gerais.webp'
 import { bricks } from './planner'
 
 interface Page {
-  title: string
+  heading: string
   image: ImageMetadata
   tall: ImageMetadata
   alt: string
   jobs: { id: string; name: string; text: string }[]
-  advice: { title: string; text: string; count?: { amount: string; name: string }[] }
+  advice: { title: string; text: string; count?: { amount: string; name: string }[]; kind?: string }
   send: string[]
 }
 
@@ -28,7 +30,7 @@ const number = (value: number) => value.toLocaleString('pt-BR', { maximumFractio
 
 export const servicePages: Record<string, Page> = {
   alvenaria: {
-    title: 'Pedreiro para alvenaria e parede',
+    heading: 'Pedreiro para levantar parede',
     image: alvenaria,
     tall: alvenariaTall,
     alt: 'Desenho em 3D de uma casa em obra, com as paredes de tijolo levantadas sobre a base de concreto.',
@@ -46,6 +48,7 @@ export const servicePages: Record<string, Page> = {
     ],
     advice: {
       title: 'Quanto material vai',
+      kind: 'parede',
       text: `Uma parede de 4 m por 2,7 m tem ${number(WALL)} m². Já com 10% de sobra para as quebras, ela leva:`,
       count: bricks.map(({ name, many, perMeter }) => ({
         amount: `${Math.ceil(WALL * perMeter * SPARE)} ${many}`,
@@ -60,7 +63,7 @@ export const servicePages: Record<string, Page> = {
     ],
   },
   'servicos-gerais': {
-    title: 'Pedreiro para telhado, reboco e reforma',
+    heading: 'Pedreiro para telhado e reforma',
     image: gerais,
     tall: geraisTall,
     alt: 'Desenho em 3D de uma casa com telhado de barro, paredes rebocadas, porta e janela.',
@@ -83,7 +86,7 @@ export const servicePages: Record<string, Page> = {
     ],
   },
   'azulejo-e-porcelanato': {
-    title: 'Pedreiro para azulejo, piso e porcelanato',
+    heading: 'Pedreiro azulejista',
     image: azulejo,
     tall: azulejoTall,
     alt: 'Desenho em 3D de uma cozinha com a parede de azulejo azul e branco e o piso claro já assentado.',
@@ -93,6 +96,7 @@ export const servicePages: Record<string, Page> = {
     ],
     advice: {
       title: 'Quanto piso comprar',
+      kind: 'piso',
       text: `Um banheiro de 1,6 m por 2,6 m tem ${number(BATH)} m². Por causa dos recortes, compre um pouco mais. E confira se todas as caixas são do mesmo lote, porque a cor pode mudar de um lote para outro.`,
       count: [
         { amount: `${number(BATH * SPARE)} m²`, name: 'Piso reto, com 10% de sobra' },
@@ -107,7 +111,7 @@ export const servicePages: Record<string, Page> = {
     ],
   },
   acabamento: {
-    title: 'Pedreiro para bancada e acabamento',
+    heading: 'Pedreiro de acabamento',
     image: acabamento,
     tall: acabamentoTall,
     alt: 'Desenho em 3D de uma cozinha pronta, com bancada de pedra, cuba, torneira e luminárias acesas.',
@@ -124,6 +128,29 @@ export const servicePages: Record<string, Page> = {
       'O comprimento e a profundidade',
       'O modelo da cuba e da torneira',
       'Uma foto de uma bancada que você achou bonita',
+    ],
+  },
+  'reforma-de-banheiro': {
+    heading: 'Reforma de banheiro',
+    image: banheiro,
+    tall: banheiroTall,
+    alt: 'Desenho em 3D de um banheiro com azulejo azul de losangos, chuveiro, vaso sanitário, bancada e espelho redondo.',
+    jobs: [
+      { id: 'cano', name: 'Canos', text: 'A troca é feita antes do azulejo, porque o cano fica dentro da parede.' },
+      { id: 'azulejo', name: 'Azulejo na parede', text: 'Só no box, até a metade da parede ou até o teto.' },
+      { id: 'piso', name: 'Piso novo', text: 'O chão do box precisa de caída, para a água ir para o ralo.' },
+      { id: 'bancada', name: 'Bancada', text: 'De granito ou mármore, com a cuba que você escolher.' },
+      { id: 'louca', name: 'Louças e metais', text: 'Vaso sanitário, cuba e torneira. É a última parte.' },
+    ],
+    advice: {
+      title: 'Antes de começar',
+      text: 'Combine onde a família vai tomar banho durante a obra. Compre o piso, o azulejo, a cuba e a torneira antes, porque a posição dos canos e o corte da pedra dependem deles. Se for apartamento, veja as regras do condomínio para reforma.',
+    },
+    send: [
+      'Fotos das quatro paredes e do chão',
+      'A largura, o comprimento e a altura do banheiro',
+      'O que fica e o que você quer trocar',
+      'Se é casa ou apartamento',
     ],
   },
 }

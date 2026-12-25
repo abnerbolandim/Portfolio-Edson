@@ -41,3 +41,15 @@ export const services: Service[] = [
     letters: 'luz',
   },
 ]
+
+export const servicesWithPage: Service[] = [
+  ...services,
+  {
+    slug: 'reforma-de-banheiro',
+    title: 'Reforma de banheiro',
+    description: 'Troco piso, azulejo, canos, bancada, louças e metais.',
+    tip: '',
+    request: 'Quero um orçamento de reforma de banheiro.',
+    letters: 'azulejo',
+  },
+]

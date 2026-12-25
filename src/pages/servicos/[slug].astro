@@ -4,16 +4,16 @@ import Base from '../../layouts/Base.astro'
 import WhatsAppIcon from '../../components/WhatsAppIcon.astro'
 import { cities, whatsappLink } from '../../data/contact'
 import { servicePages } from '../../data/service-pages'
-import { services, type Service } from '../../data/services'
+import { servicesWithPage, type Service } from '../../data/services'
 
-export const getStaticPaths = () => services.map((service) => ({ params: { slug: service.slug }, props: { service } }))
+export const getStaticPaths = () => servicesWithPage.map((service) => ({ params: { slug: service.slug }, props: { service } }))
 
 interface Props {
   service: Service
 }
 
 const { service } = Astro.props
-const { title, image, tall, alt, jobs, advice, send } = servicePages[service.slug]
+const { heading, image, tall, alt, jobs, advice, send } = servicePages[service.slug]
 const wide = await getImage({ src: image, format: 'webp', widths: [1200, 1600, 2400], quality: 80 })
 const narrow = await getImage({ src: tall, format: 'webp', widths: [480, 800, 1200], quality: 78 })
 const ask = whatsappLink(`Olá, Edson! ${service.request}`)
@@ -25,6 +25,7 @@ const data = [
     name: service.title,
     description: service.description,
     url: new URL(Astro.url.pathname, home).href,
+    image: new URL(image.src, home).href,
     provider: { '@id': `${home}#edson` },
     areaServed: cities.map((name) => ({ '@type': 'City', name })),
   },
@@ -40,7 +41,7 @@ const data = [
 ---
 
 <Base
-  title={`${title} em Santa Bárbara d'Oeste | Edson Bolandim`}
+  title={`${heading} em Santa Bárbara d'Oeste | Edson Bolandim`}
   description={`${service.description} Pedreiro com mais de 30 anos de experiência em Santa Bárbara d'Oeste, Americana e Limeira.`}
 >
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(data)} />
@@ -48,8 +49,8 @@ const data = [
     <header class="top">
       <div class="wrap">
         <div>
-          <h1 data-letters={service.letters}>{service.title}</h1>
-          <p>{service.description} Sou pedreiro há mais de 30 anos e atendo Santa Bárbara d'Oeste, Americana e Limeira.</p>
+          <h1 data-letters={service.letters}>{heading}</h1>
+          <p>{service.description} Sou pedreiro há mais de 30 anos e atendo Santa Bárbara d'Oeste (SBO), Americana e Limeira.</p>
           <a class="btn" href={ask} target="_blank" rel="noopener">
             <WhatsAppIcon />
             Pedir orçamento
@@ -86,6 +87,7 @@ const data = [
         <div class:list={{ apart: !advice.count }}>
           <h2>{advice.title}</h2>
           <p>{advice.text}</p>
+          {advice.kind && <a href={`/calculadora/?tipo=${advice.kind}`}>Calcular a minha medida</a>}
         </div>
         {
           advice.count && (
@@ -216,6 +218,15 @@ const data = [
     margin-top: 20px;
     color: var(--soft);
     font-size: 1.125rem;
+  }
+
+  .advice a {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 10px 0;
+    font-weight: 700;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
   }
 
   dl {

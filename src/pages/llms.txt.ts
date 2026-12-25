@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro'
 import { cities } from '../data/contact'
 import { questions } from '../data/questions'
 import { servicePages } from '../data/service-pages'
-import { services } from '../data/services'
+import { servicesWithPage } from '../data/services'
 import { steps } from '../data/steps'
 
 export const GET: APIRoute = ({ site }) => {
@@ -17,7 +17,7 @@ export const GET: APIRoute = ({ site }) => {
     '',
     '## Serviços',
     '',
-    ...services.map(
+    ...servicesWithPage.map(
       ({ slug, title, description }) =>
         `- [${title}](${link(`/servicos/${slug}/`)}): ${description} Inclui ${servicePages[slug].jobs.map(({ name }) => name.toLowerCase()).join(', ')}.`,
     ),
@@ -32,6 +32,7 @@ export const GET: APIRoute = ({ site }) => {
     '## Páginas',
     '',
     `- [Início](${link('/')}): apresentação, serviços e contato`,
+    `- [Calculadora](${link('/calculadora/')}): conta quanto comprar de piso, azulejo, tijolo e bloco, com a sobra`,
     `- [Planejador de obra](${link('/#planejar')}): monta o cômodo em 3D e calcula piso, azulejo, tijolo e bloco`,
     `- [Privacidade](${link('/privacidade/')}): como o site trata os dados`,
     '',
