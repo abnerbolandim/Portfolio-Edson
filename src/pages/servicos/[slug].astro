@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets'
+import { getImage } from 'astro:assets'
 import Base from '../../layouts/Base.astro'
 import WhatsAppIcon from '../../components/WhatsAppIcon.astro'
 import { cities, whatsappLink } from '../../data/contact'
@@ -13,7 +13,9 @@ interface Props {
 }
 
 const { service } = Astro.props
-const { image, alt, jobs, advice, send } = servicePages[service.slug]
+const { image, tall, alt, jobs, advice, send } = servicePages[service.slug]
+const wide = await getImage({ src: image, format: 'webp', widths: [1200, 1600, 2400], quality: 80 })
+const narrow = await getImage({ src: tall, format: 'webp', widths: [480, 800, 1200], quality: 78 })
 const ask = whatsappLink(`Olá, Edson! ${service.request}`)
 const home = new URL('/', Astro.site).href
 const data = [
@@ -53,16 +55,11 @@ const data = [
             Pedir orçamento
           </a>
         </div>
-        <Image
-          src={image}
-          alt={alt}
-          widths={[480, 800, 1200, 1440]}
-          sizes="(max-width: 899px) 100vw, 55vw"
-          quality={80}
-          loading="eager"
-          fetchpriority="high"
-        />
       </div>
+      <picture>
+        <source media="(max-width: 899px)" srcset={narrow.srcSet.attribute} sizes="100vw" width={tall.width} height={tall.height} />
+        <img src={wide.src} srcset={wide.srcSet.attribute} sizes="100vw" width={image.width} height={image.height} alt={alt} fetchpriority="high" />
+      </picture>
     </header>
 
     <section class="section work">
@@ -121,16 +118,40 @@ const data = [
 </Base>
 
 <style>
-  .top .wrap {
+  .top {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     align-items: center;
-    gap: clamp(24px, 4vw, 64px);
-    padding: clamp(24px, 4vw, 56px) 0;
+    height: clamp(420px, 37.5vw, calc(100svh - var(--header)));
+    overflow: hidden;
+  }
+
+  .top .wrap {
+    z-index: 1;
+  }
+
+  .top .wrap > div {
+    width: 38%;
+  }
+
+  picture::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--graphite) 34%, rgb(36 39 43 / 0.85) 41%, rgb(36 39 43 / 0.35) 47%, transparent 53%);
+  }
+
+  .top img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 100% 50%;
   }
 
   h1 {
-    font-size: clamp(1.75rem, 4.2vw, 3.9rem);
+    font-size: clamp(1.75rem, 4vw, 3.75rem);
     overflow-wrap: break-word;
   }
 
@@ -139,12 +160,6 @@ const data = [
     margin: 20px 0 28px;
     color: var(--soft);
     font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
-  }
-
-  .top :global(img) {
-    width: 100%;
-    height: auto;
-    border-radius: 6px;
   }
 
   h2 {
@@ -281,9 +296,27 @@ const data = [
   }
 
   @media (max-width: 899px) {
-    .top .wrap,
     .advice .wrap {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .top {
+      height: auto;
+      padding-top: 24px;
+    }
+
+    .top .wrap > div {
+      width: 100%;
+    }
+
+    .top img {
+      position: static;
+      height: auto;
+      margin-top: 24px;
+    }
+
+    picture::after {
+      content: none;
     }
 
     .work li {

@@ -1,12 +1,17 @@
 import type { ImageMetadata } from 'astro'
+import acabamentoTall from '../assets/acabamento-celular.webp'
 import acabamento from '../assets/acabamento.webp'
+import alvenariaTall from '../assets/alvenaria-celular.webp'
 import alvenaria from '../assets/alvenaria.webp'
+import azulejoTall from '../assets/azulejo-e-porcelanato-celular.webp'
 import azulejo from '../assets/azulejo-e-porcelanato.webp'
+import geraisTall from '../assets/servicos-gerais-celular.webp'
 import gerais from '../assets/servicos-gerais.webp'
 import { bricks } from './planner'
 
 interface Page {
   image: ImageMetadata
+  tall: ImageMetadata
   alt: string
   jobs: { id: string; name: string; text: string }[]
   advice: { title: string; text: string; count?: { amount: string; name: string }[] }
@@ -23,7 +28,8 @@ const number = (value: number) => value.toLocaleString('pt-BR', { maximumFractio
 export const servicePages: Record<string, Page> = {
   alvenaria: {
     image: alvenaria,
-    alt: 'Desenho em 3D de uma casa em obra, com as paredes de tijolo subindo sobre a base de concreto.',
+    tall: alvenariaTall,
+    alt: 'Desenho em 3D de uma casa em obra, com as paredes de tijolo levantadas sobre a base de concreto.',
     jobs: [
       {
         id: 'parede',
@@ -53,7 +59,8 @@ export const servicePages: Record<string, Page> = {
   },
   'servicos-gerais': {
     image: gerais,
-    alt: 'Desenho em 3D de uma casa em obra, com as telhas sendo colocadas e o reboco começando nas paredes.',
+    tall: geraisTall,
+    alt: 'Desenho em 3D de uma casa com telhado de barro, paredes rebocadas, porta e janela.',
     jobs: [
       { id: 'telhado', name: 'Reforma de telhado', text: 'Mande foto das telhas e conte onde pinga quando chove.' },
       { id: 'reboco', name: 'Reboco', text: 'A massa que deixa a parede reta para receber pintura ou azulejo.' },
@@ -74,6 +81,7 @@ export const servicePages: Record<string, Page> = {
   },
   'azulejo-e-porcelanato': {
     image: azulejo,
+    tall: azulejoTall,
     alt: 'Desenho em 3D de uma cozinha com a parede de azulejo azul e branco e o piso claro já assentado.',
     jobs: [
       { id: 'piso', name: 'Piso novo', text: 'Cerâmica ou porcelanato, assentado reto ou na diagonal.' },
@@ -96,6 +104,7 @@ export const servicePages: Record<string, Page> = {
   },
   acabamento: {
     image: acabamento,
+    tall: acabamentoTall,
     alt: 'Desenho em 3D de uma cozinha pronta, com bancada de pedra, cuba, torneira e luminárias acesas.',
     jobs: [
       { id: 'bancada', name: 'Bancada de granito ou mármore', text: 'Para cozinha, banheiro, lavanderia ou área gourmet.' },
