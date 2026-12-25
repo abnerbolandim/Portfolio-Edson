@@ -10,6 +10,7 @@ import gerais from '../assets/servicos-gerais.webp'
 import { bricks } from './planner'
 
 interface Page {
+  title: string
   image: ImageMetadata
   tall: ImageMetadata
   alt: string
@@ -27,6 +28,7 @@ const number = (value: number) => value.toLocaleString('pt-BR', { maximumFractio
 
 export const servicePages: Record<string, Page> = {
   alvenaria: {
+    title: 'Pedreiro para alvenaria e parede',
     image: alvenaria,
     tall: alvenariaTall,
     alt: 'Desenho em 3D de uma casa em obra, com as paredes de tijolo levantadas sobre a base de concreto.',
@@ -58,6 +60,7 @@ export const servicePages: Record<string, Page> = {
     ],
   },
   'servicos-gerais': {
+    title: 'Pedreiro para telhado, reboco e reforma',
     image: gerais,
     tall: geraisTall,
     alt: 'Desenho em 3D de uma casa com telhado de barro, paredes rebocadas, porta e janela.',
@@ -80,6 +83,7 @@ export const servicePages: Record<string, Page> = {
     ],
   },
   'azulejo-e-porcelanato': {
+    title: 'Pedreiro para azulejo, piso e porcelanato',
     image: azulejo,
     tall: azulejoTall,
     alt: 'Desenho em 3D de uma cozinha com a parede de azulejo azul e branco e o piso claro já assentado.',
@@ -103,6 +107,7 @@ export const servicePages: Record<string, Page> = {
     ],
   },
   acabamento: {
+    title: 'Pedreiro para bancada e acabamento',
     image: acabamento,
     tall: acabamentoTall,
     alt: 'Desenho em 3D de uma cozinha pronta, com bancada de pedra, cuba, torneira e luminárias acesas.',

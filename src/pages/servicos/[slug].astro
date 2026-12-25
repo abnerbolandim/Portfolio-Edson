@@ -13,7 +13,7 @@ interface Props {
 }
 
 const { service } = Astro.props
-const { image, tall, alt, jobs, advice, send } = servicePages[service.slug]
+const { title, image, tall, alt, jobs, advice, send } = servicePages[service.slug]
 const wide = await getImage({ src: image, format: 'webp', widths: [1200, 1600, 2400], quality: 80 })
 const narrow = await getImage({ src: tall, format: 'webp', widths: [480, 800, 1200], quality: 78 })
 const ask = whatsappLink(`Olá, Edson! ${service.request}`)
@@ -40,8 +40,8 @@ const data = [
 ---
 
 <Base
-  title={`${service.title} em Santa Bárbara d'Oeste, Americana e Limeira | Edson Bolandim`}
-  description={`${service.description} Pedreiro com mais de 30 anos de experiência. Orçamento pelo WhatsApp.`}
+  title={`${title} em Santa Bárbara d'Oeste | Edson Bolandim`}
+  description={`${service.description} Pedreiro com mais de 30 anos de experiência em Santa Bárbara d'Oeste, Americana e Limeira.`}
 >
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(data)} />
   <article data-topic={ask}>
@@ -49,7 +49,7 @@ const data = [
       <div class="wrap">
         <div>
           <h1 data-letters={service.letters}>{service.title}</h1>
-          <p>{service.description} Atendo Santa Bárbara d'Oeste, Americana e Limeira.</p>
+          <p>{service.description} Sou pedreiro há mais de 30 anos e atendo Santa Bárbara d'Oeste, Americana e Limeira.</p>
           <a class="btn" href={ask} target="_blank" rel="noopener">
             <WhatsAppIcon />
             Pedir orçamento
