@@ -1,5 +1,5 @@
 const button = document.querySelector<HTMLElement>('[data-float]')
-const covered = document.querySelectorAll('.hero, .kit, #planejar form, #contato, footer')
+const covered = document.querySelectorAll('.hero, .kit, #como-funciona, [data-demolition], #planejar, #sobre, #contato, footer')
 
 if (button && covered.length) {
   const visible = new Set<Element>()

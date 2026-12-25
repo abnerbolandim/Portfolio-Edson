@@ -1,4 +1,6 @@
 ---
+import WhatsAppIcon from './WhatsAppIcon.astro'
+import { whatsappUrl } from '../data/contact'
 import { steps } from '../data/steps'
 ---
 
@@ -19,6 +21,10 @@ import { steps } from '../data/steps'
         ))
       }
     </ol>
+    <a class="btn" href={whatsappUrl} target="_blank" rel="noopener">
+      <WhatsAppIcon />
+      Chamar no WhatsApp
+    </a>
   </div>
 </section>
 
@@ -98,6 +104,10 @@ import { steps } from '../data/steps'
     background: var(--side);
     transform: skewY(-45deg);
     transform-origin: 0 0;
+  }
+
+  .btn {
+    margin-top: 32px;
   }
 
   .number {
