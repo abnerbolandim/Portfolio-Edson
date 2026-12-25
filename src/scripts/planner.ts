@@ -396,8 +396,16 @@ if (section) {
     read()
   }
 
+  const wanted = services.find(({ value }) => value === new URLSearchParams(location.search).get('servico'))?.value
+
   const start = () => {
     load()
+    if (wanted) {
+      const plan = plans[current]
+      plan.jobs = fresh.has(plan) ? [wanted] : [...new Set([...plan.jobs, wanted])]
+      history.replaceState(null, '', location.pathname + location.hash)
+      store()
+    }
     fill()
     show()
     import('./plan')
@@ -409,6 +417,9 @@ if (section) {
     start()
     go('resumo')
     section.scrollIntoView({ behavior: 'instant' })
+  } else if (wanted) {
+    start()
+    go('servicos')
   } else whenNear(section, start)
 
   addEventListener('hashchange', () => {
