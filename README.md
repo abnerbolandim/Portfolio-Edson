@@ -15,6 +15,7 @@ Website for my dad, a bricklayer with more than 30 years of experience in Santa 
 - **A wall to knock down.** Visitors break the old tiles with a sledgehammer and a new wall goes up.
 - **Something to touch in every section.** Bricks and roof tiles flip, the front door opens, the lights switch off, and a hard hat climbs the steps of how he works.
 - **A light page for each service.** What he does, how much material a job takes and what to send him, with a link that opens the planner ready for that job.
+- **A material calculator.** Type the size of a floor or a wall and get the tiles, boxes, bricks or blocks to buy, with the spare ones included.
 - **Quotes on WhatsApp.** The button opens a chat with the chosen options and city already written in the message.
 
 The site is in Portuguese, for his clients.
@@ -40,7 +41,7 @@ npm run dev
 
 | Path | Contents |
 | --- | --- |
-| `src/pages` | Home, services and privacy pages |
+| `src/pages` | Home, services, calculator and privacy pages |
 | `src/components` | Page sections |
 | `src/data` | Services, contact messages, builder and planner options |
 | `src/scripts/house` | The 3D house: geometry, textures, camera and scene |

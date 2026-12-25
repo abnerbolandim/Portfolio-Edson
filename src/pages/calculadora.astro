@@ -1,0 +1,387 @@
+---
+import Base from '../layouts/Base.astro'
+import Chips from '../components/Chips.astro'
+import WhatsAppIcon from '../components/WhatsAppIcon.astro'
+import { bricks, estimate, example, format, kinds, pieces } from '../data/calculator'
+import { whatsappLink } from '../data/contact'
+import { layouts } from '../data/planner'
+
+const first = estimate(example)!
+const home = new URL('/', Astro.site).href
+const trail = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Início', item: home },
+    { '@type': 'ListItem', position: 2, name: 'Calculadora' },
+  ],
+}
+---
+
+<Base
+  title="Calculadora de piso, azulejo, tijolo e bloco por m² | Edson Bolandim"
+  description="Calcule quantos m² de piso e azulejo comprar e quantos tijolos ou blocos vão por metro quadrado de parede. A conta já sai com a sobra."
+>
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(trail)} />
+  <section class="section count">
+    <div class="wrap">
+      <header>
+        <h1 data-letters="trena">Calculadora de piso, tijolo e bloco</h1>
+        <p>Escreva as medidas e veja quanto comprar. A sobra já está na conta.</p>
+      </header>
+      <form data-calculator autocomplete="off">
+        <Chips legend="O que você vai comprar?" name="tipo" options={kinds} checked={example.kind} />
+        <div class="pair">
+          <label>
+            <span>Largura, em metros</span>
+            <input name="largura" inputmode="decimal" maxlength="6" value={format(example.width)} aria-describedby="erro-largura" />
+            <small id="erro-largura" data-error="largura" hidden>Use um número de 0,1 a 100. Exemplo: 3,5</small>
+          </label>
+          <label>
+            <span data-side>Comprimento, em metros</span>
+            <input name="comprimento" inputmode="decimal" maxlength="6" value={format(example.length)} aria-describedby="erro-comprimento" />
+            <small id="erro-comprimento" data-error="comprimento" hidden>Use um número de 0,1 a 100. Exemplo: 2,7</small>
+          </label>
+        </div>
+        <label data-for="azulejo parede" hidden>
+          <span>Portas e janelas, em m² (se tiver)</span>
+          <input name="vaos" inputmode="decimal" maxlength="6" aria-describedby="erro-vaos" />
+          <small id="erro-vaos" data-error="vaos" hidden>Use só número. Uma porta comum tem perto de 1,7 m².</small>
+        </label>
+        <label data-for="piso azulejo">
+          <span>Tamanho da peça</span>
+          <select name="peca">
+            {pieces.map(({ id, name }) => <option value={id} selected={id === example.piece}>{name}</option>)}
+          </select>
+        </label>
+        <label data-for="parede" hidden>
+          <span>Tijolo ou bloco</span>
+          <select name="tijolo">
+            {bricks.map(({ id, type, size }) => <option value={id} selected={id === example.brick}>{type} {size}</option>)}
+          </select>
+        </label>
+        <div data-for="piso">
+          <Chips legend="Como vai assentar?" name="assentamento" options={layouts} checked="reto" />
+        </div>
+        <label data-for="piso azulejo">
+          <span>Quantos m² vêm na caixa (se souber)</span>
+          <input name="caixa" inputmode="decimal" maxlength="5" aria-describedby="erro-caixa" />
+          <small id="erro-caixa" data-error="caixa" hidden>Use um número até 10. Ele vem escrito na caixa.</small>
+        </label>
+      </form>
+      <div class="result" data-result>
+        <h2 data-lead>Você precisa de</h2>
+        <output data-main>{first.main}</output>
+        <dl data-rows>
+          {
+            first.rows.map(([name, amount]) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>{amount}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <a class="btn" data-order href={whatsappLink(first.message)} target="_blank" rel="noopener">
+          <WhatsAppIcon />
+          Pedir orçamento
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap table">
+      <div>
+        <h2>Quantos tijolos por metro quadrado</h2>
+        <p>
+          Esta tabela conta a parede com 1 cm de massa entre as peças e o lado mais fino na espessura. Some 10% para as
+          quebras.
+        </p>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Tijolo ou bloco</th>
+            <th scope="col">Por m²</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            bricks.map(({ type, size, perMeter }) => (
+              <tr>
+                <th scope="row">
+                  {type} {size}
+                </th>
+                <td>{format(perMeter)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section tips">
+    <div class="wrap">
+      <h2>Antes de comprar</h2>
+      <div>
+        <h3>Como calcular o piso</h3>
+        <p>
+          Multiplique a largura pelo comprimento. Um quarto de 3 m por 4 m tem 12 m². Some 10% para os recortes, ou 15%
+          se o piso for na diagonal.
+        </p>
+        <h3>Como calcular a parede</h3>
+        <p>
+          Multiplique a largura pela altura e tire as portas e janelas. Depois multiplique pelo número de tijolos da
+          tabela.
+        </p>
+        <h3>Confira a caixa</h3>
+        <p>
+          Compre tudo do mesmo lote, porque a cor pode mudar de um lote para outro. Guarde algumas peças para um conserto
+          no futuro.
+        </p>
+        <p>
+          Sou <a href="/">pedreiro em Santa Bárbara d'Oeste</a>, Americana e Limeira. A medida certa eu tiro na visita.
+          Se quiser ver o cômodo em 3D, <a href="/#planejar">abra o planejador</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '../scripts/calculator'
+</script>
+
+<style>
+  .count {
+    padding-top: clamp(36px, 5vw, 72px);
+    background: var(--cement);
+    color: var(--ink);
+  }
+
+  .count .wrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 36px clamp(32px, 6vw, 96px);
+  }
+
+  header {
+    grid-column: 1 / -1;
+  }
+
+  h1 {
+    max-width: 18ch;
+    font-size: clamp(1.9rem, 5vw, 4.25rem);
+  }
+
+  header p {
+    margin-top: 16px;
+    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  }
+
+  form {
+    display: grid;
+    gap: 24px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+
+  label > span {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .pair label {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
+
+  .pair label > span {
+    align-self: end;
+  }
+
+  [hidden] {
+    display: none;
+  }
+
+  form > label > input,
+  form select,
+  .pair input {
+    width: 100%;
+    height: 52px;
+    padding: 0 14px;
+    border: 2px solid #7a8086;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.125rem;
+    color-scheme: light;
+  }
+
+  input[aria-invalid='true'] {
+    border-color: var(--brick);
+  }
+
+  small {
+    margin-top: 6px;
+    color: var(--brick-dark);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  small:not([hidden]) {
+    display: block;
+  }
+
+  .result {
+    position: sticky;
+    top: calc(var(--header) + 24px);
+    padding: clamp(24px, 3vw, 44px);
+    border-radius: 6px;
+    background: var(--graphite);
+    color: var(--lime);
+  }
+
+  .result h2 {
+    font-family: var(--body);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    word-spacing: 0;
+  }
+
+  output {
+    display: block;
+    margin: 10px 0 24px;
+    font-family: var(--display);
+    font-size: clamp(1.9rem, 3.8vw, 3.4rem);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+
+  dl {
+    margin: 0 0 28px;
+  }
+
+  dl :global(div) {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid #565c63;
+    font-size: 1.125rem;
+  }
+
+  dl :global(dt) {
+    color: var(--soft);
+  }
+
+  dl :global(dd) {
+    margin: 0;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .table,
+  .tips .wrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 32px clamp(32px, 6vw, 96px);
+  }
+
+  .table h2,
+  .tips h2 {
+    font-size: clamp(1.75rem, 3.6vw, 3.1rem);
+  }
+
+  .table p {
+    max-width: 48ch;
+    margin-top: 20px;
+    color: var(--soft);
+    font-size: 1.125rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.125rem;
+  }
+
+  th,
+  td {
+    padding: 12px 0;
+    border-bottom: 1px solid #565c63;
+    text-align: left;
+  }
+
+  tbody th {
+    font-weight: 400;
+  }
+
+  th:last-child,
+  td {
+    padding-left: 12px;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  td {
+    font-weight: 700;
+  }
+
+  .tips {
+    background: var(--brick);
+    color: #fff;
+  }
+
+  .tips h3 {
+    font-size: 1.375rem;
+    font-weight: 700;
+  }
+
+  .tips p {
+    max-width: 56ch;
+    margin: 6px 0 26px;
+    font-size: 1.125rem;
+  }
+
+  .tips p:last-child {
+    margin-bottom: 0;
+  }
+
+  .tips a {
+    font-weight: 700;
+    text-underline-offset: 4px;
+  }
+
+  @media (max-width: 899px) {
+    .count .wrap,
+    .table,
+    .tips .wrap {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .result {
+      position: static;
+    }
+
+    .result .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
