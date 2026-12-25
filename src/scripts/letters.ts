@@ -111,9 +111,7 @@ export const writeHeading = (heading: HTMLElement, text: string) => {
     heading.textContent = text
     return
   }
-  const spoken = document.createElement('span')
-  spoken.className = 'spoken'
-  spoken.textContent = text
+  heading.ariaLabel = text
   const shown = document.createElement('span')
   shown.ariaHidden = 'true'
   text.split(' ').forEach((word, index) => {
@@ -128,7 +126,7 @@ export const writeHeading = (heading: HTMLElement, text: string) => {
     }
     shown.append(group)
   })
-  heading.replaceChildren(spoken, shown)
+  heading.replaceChildren(shown)
 }
 
 const letterAt = (target: EventTarget | null) => (target as Element | null)?.closest?.<HTMLElement>('[data-letter]') ?? undefined
