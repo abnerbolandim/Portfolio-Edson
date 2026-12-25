@@ -20,9 +20,9 @@ const business = {
     name,
     containedInPlace: { '@type': 'State', name: 'São Paulo' },
   })),
-  makesOffer: services.map(({ title, description }) => ({
+  makesOffer: services.map(({ slug, title, description }) => ({
     '@type': 'Offer',
-    itemOffered: { '@type': 'Service', name: title, description },
+    itemOffered: { '@type': 'Service', name: title, description, url: `${url}servicos/${slug}` },
   })),
 }
 ---

@@ -1,5 +1,6 @@
 ---
 import { links } from '../data/contact'
+import { services } from '../data/services'
 
 const year = new Date().getFullYear()
 ---
@@ -9,6 +10,9 @@ const year = new Date().getFullYear()
     <nav aria-label="Rodapé">
       {links.map((link) => <a href={link.href}>{link.label}</a>)}
       <a href="/privacidade">Privacidade</a>
+    </nav>
+    <nav aria-label="Serviços">
+      {services.map(({ slug, title }) => <a href={`/servicos/${slug}`}>{title}</a>)}
     </nav>
     <p>© {year} Edson Bolandim, Obras e Reformas</p>
     <p>

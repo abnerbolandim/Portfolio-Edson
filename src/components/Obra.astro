@@ -53,6 +53,7 @@ const touchScreen = '(pointer: coarse)'
                 <h2 data-letters={service.letters}>{service.title}</h2>
                 <p>{service.description}</p>
                 <p class="tip">{service.tip}</p>
+                <a class="more" href={`/servicos/${service.slug}`}>Mais sobre {service.title.toLowerCase()}</a>
               </div>
             </div>
           </div>
@@ -385,6 +386,15 @@ const touchScreen = '(pointer: coarse)'
   .chapter-text .tip {
     color: var(--lime);
     font-weight: 600;
+  }
+
+  .more {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 10px 0;
+    font-weight: 600;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
   }
 
   .finale .btn {
